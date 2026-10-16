@@ -31,6 +31,10 @@ class ParentRegistration(BaseModel):
         return v.strip()
 
 
+class TeacherCreate(ParentRegistration):
+    hire_date: date | None = None
+
+
 class Login(BaseModel):
     email: str = Field(max_length=255)
     password: str = Field(min_length=1, max_length=200)

@@ -1,11 +1,13 @@
+import hashlib
 import os
 
+from database import DB_PASSWORD
 
-def secret_key() -> str:
-    value = os.getenv("APP_SECRET_KEY", "")
-    if len(value) < 32:
-        raise RuntimeError("APP_SECRET_KEY must be at least 32 characters")
-    return value
+
+def token_signing_key() -> bytes:
+    """Derive the token key from the database credential already configured by database.py."""
+    context = b"Preschool Connect access token signing key v1\0"
+    return hashlib.sha256(context + DB_PASSWORD.encode("utf-8")).digest()
 
 
 def access_token_minutes() -> int:

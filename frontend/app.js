@@ -38,14 +38,18 @@ function hasRole(role) { return state.me?.roles?.includes(role); }
 
 function switchAuth(mode) {
   const register = mode === 'register';
+  const parent = mode === 'parent-login' || register;
   $('#login-form').hidden = register; $('#register-form').hidden = !register;
-  $$('[data-mode]').forEach(tab => tab.classList.toggle('selected', tab.dataset.mode === mode));
-  $('#auth-title').textContent = register ? 'Join your school community' : 'Welcome back';
-  $('#auth-subtitle').textContent = register ? 'Create your parent account to get started.' : 'Sign in to continue to your workspace.';
+  $('#parent-signup-prompt').hidden = !parent || register;
+  $$('[data-mode="admin-login"], [data-mode="parent-login"]').forEach(tab => tab.classList.toggle('selected', tab.dataset.mode === (parent ? 'parent-login' : 'admin-login')));
+  $('#auth-title').textContent = register ? 'Join your school community' : parent ? 'Welcome, parents' : 'Admin sign in';
+  $('#auth-subtitle').textContent = register ? 'Create a parent account to get started.' : parent ? 'Sign in to view your linked children and school updates.' : 'Sign in to manage your preschool community.';
+  $('#login-email-label').firstChild.textContent = parent ? 'Email address' : 'Admin email address';
   $('#login-error').textContent = ''; $('#register-error').textContent = '';
+  state.authMode = mode;
 }
 
-function showAuth() { $('#workspace').hidden = true; $('#auth-screen').hidden = false; switchAuth('login'); }
+function showAuth() { $('#workspace').hidden = true; $('#auth-screen').hidden = false; switchAuth('admin-login'); }
 
 async function enterWorkspace(token) {
   state.token = token; sessionStorage.setItem(tokenKey, token);
@@ -93,10 +97,11 @@ function fillProfile() {
 
 function openView(name) {
   if (name === 'relationships' && !hasRole('authority')) name = 'overview';
+  if (name === 'staff' && !hasRole('authority')) name = 'overview';
   if (hasRole('teacher') && !hasRole('parent') && !hasRole('authority') && ['students', 'enrollments'].includes(name)) name = 'overview';
   $$('.view').forEach(section => section.classList.toggle('selected-view', section.id === `view-${name}`));
   $$('.nav-link').forEach(link => link.classList.toggle('selected', link.dataset.view === name));
-  $('#crumb-title').textContent = ({ overview: 'Overview', students: 'Students', enrollments: 'Enrollments', sessions: 'Academic sessions', relationships: 'Family links', profile: 'Profile' })[name];
+  $('#crumb-title').textContent = ({ overview: 'Overview', students: 'Students', enrollments: 'Enrollments', sessions: 'Academic sessions', relationships: 'Family links', staff: 'Staff', profile: 'Profile' })[name];
   if (name === 'profile') fillProfile();
 }
 
@@ -276,7 +281,13 @@ async function deleteRelationship(relation) {
 $$('[data-mode]').forEach(button => button.addEventListener('click', () => switchAuth(button.dataset.mode)));
 $('#login-form').addEventListener('submit', async event => {
   event.preventDefault(); $('#login-error').textContent = '';
-  try { const result = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('#login-email').value, password: $('#login-password').value }) }); await enterWorkspace(result.access_token); }
+  try {
+    const result = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('#login-email').value, password: $('#login-password').value }) });
+    const actualMode = result.roles.includes('authority') ? 'admin-login' : result.roles.includes('parent') ? 'parent-login' : null;
+    if (!actualMode) throw new Error('This account has no admin or parent profile. Ask your school administrator for help.');
+    if (state.authMode !== actualMode) switchAuth(actualMode);
+    await enterWorkspace(result.access_token);
+  }
   catch (error) { $('#login-error').textContent = error.message; }
 });
 $('#register-form').addEventListener('submit', async event => {
@@ -291,6 +302,24 @@ $$('[data-go]').forEach(button => button.addEventListener('click', () => openVie
 $$('[data-open]').forEach(button => button.addEventListener('click', () => openRecord(button.dataset.open)));
 $$('[data-close]').forEach(button => button.addEventListener('click', () => $('#record-dialog').close()));
 $('#record-form').addEventListener('submit', saveRecord);
+$('#teacher-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = $('#teacher-message'); message.textContent = '';
+  const password = $('#teacher-password').value;
+  if (password !== $('#teacher-password-confirm').value) { message.textContent = 'The passwords do not match.'; return; }
+  const data = {
+    full_name: $('#teacher-name').value.trim(),
+    email: $('#teacher-email').value.trim(),
+    phone: $('#teacher-phone').value.trim() || null,
+    hire_date: $('#teacher-hire-date').value || null,
+    password,
+  };
+  try {
+    await request('/staff/teachers', { method: 'POST', body: JSON.stringify(data) });
+    event.currentTarget.reset(); message.textContent = 'Teacher account created. Share the sign-in email and password securely with the teacher.';
+    showToast('Teacher account created.');
+  } catch (error) { message.textContent = error.message; }
+});
 $('#student-search').addEventListener('input', renderStudents);
 $('#account-button').addEventListener('click', () => openView('profile'));
 $('#top-avatar').addEventListener('click', () => openView('profile'));

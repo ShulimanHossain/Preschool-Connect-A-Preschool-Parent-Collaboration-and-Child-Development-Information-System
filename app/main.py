@@ -5,11 +5,11 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import academics, auth, profiles, relationships, students
+from app.api import academics, auth, profiles, relationships, staff, students
 from database import engine
 
 app = FastAPI(title="Preschool Connect API", version="1.0.0")
-for route in (auth.router, profiles.router, students.router, relationships.router, academics.router):
+for route in (auth.router, profiles.router, staff.router, students.router, relationships.router, academics.router):
     app.include_router(route, prefix="/api/v1")
 
 
