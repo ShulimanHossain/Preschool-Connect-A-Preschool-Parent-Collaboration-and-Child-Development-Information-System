@@ -9,3 +9,5 @@ Preschool Connect is a web application for managing preschool accounts, students
 - **Parents:** view their children, enrollment details, and attendance records.
 - **All users:** sign in with email and password, update their profile, and change temporary passwords on first login.
 
+
+

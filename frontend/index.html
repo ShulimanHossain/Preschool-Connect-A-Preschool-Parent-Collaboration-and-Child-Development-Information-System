@@ -1,57 +1,416 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f5f7f2">
-  <title>Preschool Connect</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js?v=20261017-2" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Little Stars Preschool - Where Learning Begins with Joy!</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-  <main id="auth-screen" class="auth-screen">
-    <section class="auth-banner"><a class="brand brand-white" href="#"><span class="brand-mark">✿</span> Preschool <b>Connect</b></a><div class="banner-copy"><span class="eyebrow">A LITTLE PLACE TO GROW</span><h1>Big beginnings<br>start <em>together.</em></h1><p>One caring community for every little learner, their family, and the people who help them shine.</p><div class="banner-flower">✿</div></div><small>Growing bright, together <b>✦</b></small></section>
-    <section class="auth-side"><div class="auth-card"><span class="eyebrow">WELCOME TO YOUR SCHOOL</span><h2 id="auth-title">Welcome back</h2><p id="auth-subtitle" class="muted">Sign in to continue to your workspace.</p>
-      <div class="auth-tabs"><button type="button" class="auth-tab selected" data-mode="admin-login">Admin login</button><button type="button" class="auth-tab" data-mode="parent-login">Parent login</button></div>
-      <form id="login-form" class="auth-form"><label id="login-email-label">Admin email address<input id="login-email" type="email" autocomplete="username" required placeholder="you@example.com"></label><label>Password<input id="login-password" type="password" autocomplete="current-password" required></label><p id="login-error" class="error" role="alert"></p><button class="button primary full" type="submit">Sign in <span>→</span></button></form>
-      <p id="parent-signup-prompt" class="auth-hint" hidden>Don't have a parent account? <button type="button" class="link-button" data-mode="register">Create an account</button></p>
-      <form id="register-form" class="auth-form" hidden><label>Full name<input id="register-name" maxlength="150" autocomplete="name" required placeholder="Your full name"></label><label>Email address<input id="register-email" type="email" maxlength="255" autocomplete="email" required placeholder="you@example.com"></label><label>Phone <small>Optional</small><input id="register-phone" maxlength="30" autocomplete="tel" placeholder="Phone number"></label><label>Password <small>12 characters minimum</small><input id="register-password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label><p id="register-error" class="error" role="alert"></p><button class="button primary full" type="submit">Create parent account <span>→</span></button><p class="auth-hint">Already have an account? <button type="button" class="link-button" data-mode="parent-login">Parent login</button></p></form>
-    </div><small class="auth-credit">A warm welcome to every family <b>♥</b></small></section>
-  </main>
 
-  <div id="workspace" class="workspace" hidden>
-    <aside class="sidebar"><a class="brand" href="#overview"><span class="brand-mark">✿</span><span>Preschool <b>Connect</b></span></a><div class="school-badge"><span>S</span><div><strong>Sunshine Preschool</strong><small>School workspace</small></div></div><p class="side-label">WORKSPACE</p>
-      <nav class="navigation"><button class="nav-link selected" data-view="overview"><span>⌂</span> Overview</button><button class="nav-link" data-view="students"><span>▦</span> Students <b id="nav-students">0</b></button><button class="nav-link" data-view="enrollments"><span>▤</span> Enrollments</button><button class="nav-link" data-view="sessions"><span>◷</span> Academic sessions</button><button class="nav-link authority-only" data-view="relationships"><span>♡</span> Family links</button><button class="nav-link authority-only" data-view="staff"><span>⚙</span> Staff</button></nav>
-      <div class="sidebar-bottom"><div class="sidebar-note"><b>Little learners, big possibilities.</b><p>Keep your school community connected.</p></div><button id="account-button" class="account-button"><span id="account-initials" class="avatar">A</span><span><b id="account-name">Your account</b><small id="account-role">Member</small></span><i>···</i></button></div>
-    </aside>
-    <main class="main-panel"><header class="topbar"><div class="crumb">Sunshine Preschool <span>/</span> <b id="crumb-title">Overview</b></div><div><span id="today" class="date-label"></span><button id="top-avatar" class="avatar top-avatar" aria-label="Open profile">A</button></div></header>
-      <div class="content">
-        <section id="view-overview" class="view selected-view"><div class="page-heading"><div><span class="eyebrow">YOUR SCHOOL, AT A GLANCE</span><h1 id="welcome-title">Welcome to your school</h1><p id="welcome-subtitle">Here’s a little look at your preschool community.</p></div><button class="button primary authority-only" data-open="student">＋ Add student</button></div>
-          <div class="stats"><article class="stat"><div>Students in your view <span>▦</span></div><strong id="student-stat">—</strong><small>Within your account permissions</small></article><article class="stat"><div>Academic sessions <span>◷</span></div><strong id="session-stat">—</strong><small>Years and terms at your school</small></article><article class="welcome-stat"><small>LITTLE LEARNERS, BIG POSSIBILITIES</small><strong>Every day is a new<br>chance to bloom.</strong><span>✿</span></article></div>
-          <div class="panel"><div class="panel-heading"><div><h2>Students</h2><p>The little learners in your view.</p></div><button class="link-button" data-go="students">View directory →</button></div><div id="overview-list" class="overview-list"></div><p id="overview-empty" class="empty-hint" hidden>Your student list will appear here when available.</p></div>
-          <div id="teacher-notice" class="notice" hidden><b>Teacher access is not assigned yet</b><p>The database has no teacher-to-student permission table. Ask your administrator to update the access model to enable student and enrollment access.</p></div>
-        </section>
+    <!-- ============ NAVBAR ============ -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="logo">
+                <span class="logo-icon">⭐</span>
+                <span class="logo-text">Little <span class="highlight">Stars</span></span>
+            </a>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#home" class="active">Home</a></li>
+                <li><a href="#about">About Us</a></li>
+                <li><a href="#programs">Programs</a></li>
+                <li><a href="#activities">Activities</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <a href="/portal.html" class="nav-cta">Portal Login</a>
+            <button class="hamburger" id="hamburger" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
 
-        <section id="view-students" class="view"><div class="page-heading"><div><span class="eyebrow">LEARNERS & FAMILIES</span><h1>Student directory</h1><p>Records visible to your account.</p></div><button class="button primary authority-only" data-open="student">＋ Add student</button></div><div class="panel table-panel"><div class="panel-heading"><div><h2>All students <small id="students-count" class="count">0</small></h2><p>Parents see only linked children.</p></div><input id="student-search" class="search" type="search" placeholder="Search students…"></div><div class="table-scroll"><table><thead><tr><th>STUDENT</th><th>DATE OF BIRTH</th><th>ADMITTED</th><th>STATUS</th><th class="authority-only">ACTIONS</th></tr></thead><tbody id="students-body"></tbody></table></div><div id="students-empty" class="empty-state" hidden><span>✿</span><b>No students to show</b><p>Students available to your account will appear here.</p></div></div></section>
+    <!-- ============ HERO SECTION ============ -->
+    <section class="hero" id="home">
+        <div class="hero-bg-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+            <div class="shape shape-4"></div>
+            <div class="shape shape-5"></div>
+        </div>
+        <div class="floating-emojis">
+            <span class="float-emoji" style="--delay: 0s; --x: 10%;">🎨</span>
+            <span class="float-emoji" style="--delay: 1s; --x: 25%;">📚</span>
+            <span class="float-emoji" style="--delay: 2s; --x: 75%;">🌈</span>
+            <span class="float-emoji" style="--delay: 3s; --x: 85%;">🎵</span>
+            <span class="float-emoji" style="--delay: 0.5s; --x: 50%;">🦋</span>
+            <span class="float-emoji" style="--delay: 1.5s; --x: 90%;">🌻</span>
+        </div>
+        <div class="hero-container">
+            <div class="hero-content">
+                <div class="hero-badge">🌟 Welcome to Little Stars Preschool</div>
+                <h1>Where Every Child's <span class="gradient-text">Journey</span> Begins with <span class="gradient-text-2">Joy!</span></h1>
+                <p>We nurture curious minds, build strong foundations, and create a magical world where your little ones learn, play, and grow together in a safe, loving environment.</p>
+                <div class="hero-buttons">
+                    <a href="#programs" class="btn btn-primary">
+                        <span>Explore Programs</span>
+                        <span class="btn-icon">🚀</span>
+                    </a>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat">
+                        <span class="stat-number" data-target="500">0</span>+
+                        <span class="stat-label">Happy Students</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat">
+                        <span class="stat-number" data-target="15">0</span>+
+                        <span class="stat-label">Expert Teachers</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat">
+                        <span class="stat-number" data-target="12">0</span>+
+                        <span class="stat-label">Years of Trust</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="hero-image-wrapper">
+                    <div class="hero-card card-1">
+                        <span>🎨</span>
+                        <p>Creative Arts</p>
+                    </div>
+                    <div class="hero-card card-2">
+                        <span>🧮</span>
+                        <p>Fun Math</p>
+                    </div>
+                    <div class="hero-card card-3">
+                        <span>🌍</span>
+                        <p>Explore Nature</p>
+                    </div>
+                    <div class="image-circle">
+                        <div class="circle-content">
+                            <span class="big-emoji">👦🏻👧🏻</span>
+                            <p>Learning<br>Together!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-wave">
+            <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z" fill="#ffffff"/>
+            </svg>
+        </div>
+    </section>
 
-        <section id="view-enrollments" class="view"><div class="page-heading"><div><span class="eyebrow">ACADEMIC JOURNEY</span><h1>Enrollments</h1><p>Enrollment records for your linked learners.</p></div><button class="button primary authority-only" data-open="enrollment">＋ New enrollment</button></div><div class="panel table-panel"><div class="panel-heading"><div><h2>Enrollment records <small id="enrollment-count" class="count">0</small></h2><p>Authorities can create and update records.</p></div></div><div class="table-scroll"><table><thead><tr><th>STUDENT</th><th>SESSION</th><th>ENROLLED</th><th>END DATE</th><th>STATUS</th><th class="authority-only">ACTIONS</th></tr></thead><tbody id="enrollments-body"></tbody></table></div><div id="enrollments-empty" class="empty-state" hidden><span>▤</span><b>No enrollments to show</b><p>Enrollment records will appear here when available.</p></div></div></section>
+    <!-- ============ ABOUT SECTION ============ -->
+    <section class="about" id="about">
+        <div class="container">
+            <div class="about-grid">
+                <div class="about-image-side">
+                    <div class="about-image-card">
+                        <div class="about-emoji-display">🏫</div>
+                        <div class="experience-badge">
+                            <span class="exp-number">12+</span>
+                            <span class="exp-text">Years of<br>Excellence</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="about-content">
+                    <span class="section-tag">🏠 About Us</span>
+                    <h2>A Place Where <span class="highlight">Little Minds</span> Blossom</h2>
+                    <p class="about-desc">At Little Stars Preschool, we believe every child is unique and full of potential. Our nurturing environment combines play-based learning with structured activities to help your child develop cognitive, social, and emotional skills.</p>
+                    <div class="about-features">
+                        <div class="about-feature">
+                            <div class="feature-icon">🛡️</div>
+                            <div>
+                                <h4>Safe Environment</h4>
+                                <p>CCTV monitored, secure campus with trained safety staff</p>
+                            </div>
+                        </div>
+                        <div class="about-feature">
+                            <div class="feature-icon">📖</div>
+                            <div>
+                                <h4>Play-Based Learning</h4>
+                                <p>Research-backed curriculum that makes learning fun</p>
+                            </div>
+                        </div>
+                        <div class="about-feature">
+                            <div class="feature-icon">🍎</div>
+                            <div>
+                                <h4>Nutritious Meals</h4>
+                                <p>Healthy, balanced meals prepared fresh every day</p>
+                            </div>
+                        </div>
+                        <div class="about-feature">
+                            <div class="feature-icon">👨‍👩‍👧</div>
+                            <div>
+                                <h4>Small Class Sizes</h4>
+                                <p>1:8 teacher-to-student ratio for personalized attention</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        <section id="view-sessions" class="view"><div class="page-heading"><div><span class="eyebrow">SCHOOL CALENDAR</span><h1>Academic sessions</h1><p>Sessions and school years for your community.</p></div><button class="button primary authority-only" data-open="session">＋ Add session</button></div><div id="sessions-grid" class="session-grid"></div><div id="sessions-empty" class="panel empty-state" hidden><span>◷</span><b>No sessions yet</b><p>Academic sessions will appear here when configured.</p></div></section>
+    <!-- ============ PROGRAMS SECTION ============ -->
+    <section class="programs" id="programs">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">📚 Our Programs</span>
+                <h2>Tailored Programs for <span class="highlight">Every Age</span></h2>
+                <p>We offer carefully designed programs for children aged 2 to 6, ensuring each stage of development is supported with age-appropriate activities and learning.</p>
+            </div>
+            <div class="programs-grid">
+                <div class="program-card" data-color="coral">
+                    <div class="program-icon">🐣</div>
+                    <div class="program-age">Age 2-3</div>
+                    <h3>Tiny Explorers</h3>
+                    <p>Sensory play, basic motor skills, language development, and social interaction in a nurturing setting.</p>
+                    <ul class="program-features">
+                        <li>✦ Sensory Play</li>
+                        <li>✦ Story Time</li>
+                        <li>✦ Music & Movement</li>
+                        <li>✦ Art Exploration</li>
+                    </ul>
+                    <a href="#contact" class="program-link">Learn More →</a>
+                </div>
+                <div class="program-card featured" data-color="blue">
+                    <div class="popular-badge">⭐ Most Popular</div>
+                    <div class="program-icon">🌱</div>
+                    <div class="program-age">Age 3-4</div>
+                    <h3>Little Learners</h3>
+                    <p>Introduction to letters, numbers, colors, and shapes through interactive play and guided activities.</p>
+                    <ul class="program-features">
+                        <li>✦ Alphabet Fun</li>
+                        <li>✦ Number Games</li>
+                        <li>✦ Creative Crafts</li>
+                        <li>✦ Outdoor Play</li>
+                    </ul>
+                    <a href="#contact" class="program-link">Learn More →</a>
+                </div>
+                <div class="program-card" data-color="green">
+                    <div class="program-icon">🌟</div>
+                    <div class="program-age">Age 4-5</div>
+                    <h3>Rising Stars</h3>
+                    <p>Pre-reading, early math, science discovery, and collaborative projects to build confidence.</p>
+                    <ul class="program-features">
+                        <li>✦ Pre-Reading</li>
+                        <li>✦ Science Exploration</li>
+                        <li>✦ Team Projects</li>
+                        <li>✦ Cultural Activities</li>
+                    </ul>
+                    <a href="#contact" class="program-link">Learn More →</a>
+                </div>
+                <div class="program-card" data-color="purple">
+                    <div class="program-icon">🚀</div>
+                    <div class="program-age">Age 5-6</div>
+                    <h3>School Ready</h3>
+                    <p>Comprehensive preparation for primary school with reading, writing, math, and social readiness.</p>
+                    <ul class="program-features">
+                        <li>✦ Reading & Writing</li>
+                        <li>✦ Math Foundations</li>
+                        <li>✦ Critical Thinking</li>
+                        <li>✦ School Readiness</li>
+                    </ul>
+                    <a href="#contact" class="program-link">Learn More →</a>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        <section id="view-relationships" class="view authority-only"><div class="page-heading"><div><span class="eyebrow">FAMILY CONNECTIONS</span><h1>Parent–student links</h1><p>Connect each child with their parent profile.</p></div><button class="button primary" data-open="relationship">＋ Link a family</button></div><div class="panel table-panel"><div class="panel-heading"><div><h2>Family links <small id="relationships-count" class="count">0</small></h2><p>Parents only see children linked to their account.</p></div></div><div class="table-scroll"><table><thead><tr><th>STUDENT</th><th>PARENT</th><th>RELATIONSHIP</th><th>LINKED</th><th>ACTIONS</th></tr></thead><tbody id="relationships-body"></tbody></table></div><div id="relationships-empty" class="empty-state" hidden><span>♡</span><b>No family links yet</b><p>Link a parent profile to grant family access.</p></div></div></section>
+    <!-- ============ ACTIVITIES SECTION ============ -->
+    <section class="activities" id="activities">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">🎯 Daily Activities</span>
+                <h2>A Day Full of <span class="highlight">Fun & Learning</span></h2>
+                <p>Every day at Little Stars is packed with exciting activities designed to develop your child's mind, body, and creativity.</p>
+            </div>
+            <div class="activities-grid">
+                <div class="activity-card">
+                    <div class="activity-time">8:00 - 9:00</div>
+                    <div class="activity-icon">🌅</div>
+                    <h4>Morning Welcome</h4>
+                    <p>Greeting circle, attendance songs, and morning stretches</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">9:00 - 10:00</div>
+                    <div class="activity-icon">📖</div>
+                    <h4>Learning Time</h4>
+                    <p>Letters, numbers, shapes, and guided learning activities</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">10:00 - 10:30</div>
+                    <div class="activity-icon">🍌</div>
+                    <h4>Snack Break</h4>
+                    <p>Healthy snacks and socializing with friends</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">10:30 - 11:30</div>
+                    <div class="activity-icon">🎨</div>
+                    <h4>Creative Arts</h4>
+                    <p>Painting, drawing, crafts, and imaginative projects</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">11:30 - 12:30</div>
+                    <div class="activity-icon">🏃</div>
+                    <h4>Outdoor Play</h4>
+                    <p>Playground time, sports, and physical activities</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">12:30 - 1:30</div>
+                    <div class="activity-icon">🍱</div>
+                    <h4>Lunch & Rest</h4>
+                    <p>Nutritious lunch followed by quiet rest time</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">1:30 - 2:30</div>
+                    <div class="activity-icon">🎵</div>
+                    <h4>Music & Dance</h4>
+                    <p>Singing, rhythm games, and creative movement</p>
+                </div>
+                <div class="activity-card">
+                    <div class="activity-time">2:30 - 3:00</div>
+                    <div class="activity-icon">👋</div>
+                    <h4>Goodbye Circle</h4>
+                    <p>Recap of the day, songs, and farewell activities</p>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        <section id="view-staff" class="view authority-only"><div class="page-heading"><div><span class="eyebrow">SCHOOL TEAM</span><h1>Staff accounts</h1><p>Create sign-in accounts for teachers.</p></div></div><div class="panel profile-panel"><h2>Create teacher account</h2><p class="muted">The teacher can sign in with the email and password set here.</p><form id="teacher-form" class="profile-form"><label>Full name<input id="teacher-name" maxlength="150" required></label><label>Email address<input id="teacher-email" type="email" maxlength="255" autocomplete="off" required></label><label>Phone <small>Optional</small><input id="teacher-phone" maxlength="30"></label><label>Hire date <small>Optional</small><input id="teacher-hire-date" type="date"></label><label>Password <small>12 characters minimum</small><input id="teacher-password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label><label>Confirm password<input id="teacher-password-confirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label><div class="profile-submit"><small id="teacher-message" role="status"></small><button class="button primary" type="submit">Create teacher account</button></div></form></div></section>
 
-        <section id="view-profile" class="view"><div class="page-heading"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile & settings</h1><p>Keep your account information up to date.</p></div><button id="logout-button" class="button secondary">Sign out</button></div><div class="panel profile-panel"><div class="profile-heading"><span id="profile-avatar" class="profile-avatar">A</span><div><h2 id="profile-name">Your profile</h2><p id="profile-email"></p><small id="profile-role" class="role-label"></small></div></div><form id="profile-form" class="profile-form"><label>Full name<input id="profile-full-name" maxlength="150" required></label><label>Phone<input id="profile-phone" maxlength="30"></label><label>Email address<input id="profile-email-input" disabled></label><div class="profile-submit"><small id="profile-message"></small><button class="button primary" type="submit">Save profile</button></div></form><hr class="profile-divider"><h3 class="password-heading">Change password</h3><form id="password-form" class="profile-form"><label>Current password<input id="current-password" type="password" autocomplete="current-password" required></label><label>New password<input id="new-password" type="password" minlength="12" autocomplete="new-password" required></label><label>Confirm new password<input id="confirm-password" type="password" minlength="12" autocomplete="new-password" required></label><div class="profile-submit"><small id="password-message"></small><button class="button primary" type="submit">Update password</button></div></form></div></section>
-        <footer class="footer"><span>Made with care for little learners <b>♥</b></span><span id="connection-status"><i></i> Connecting</span></footer>
-      </div>
-    </main>
-  </div>
 
-  <dialog id="record-dialog"><form id="record-form"><div class="dialog-heading"><div><span id="dialog-eyebrow" class="eyebrow">RECORD</span><h2 id="dialog-title">Add record</h2></div><button type="button" class="close" data-close aria-label="Close">×</button></div><div id="dialog-fields" class="dialog-fields"></div><p id="dialog-error" class="error" role="alert"></p><div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancel</button><button id="dialog-save" class="button primary" type="submit">Save</button></div></form></dialog>
-  <div id="toast" class="toast" role="status"></div>
+
+    <!-- ============ CTA SECTION ============ -->
+    <section class="cta-section">
+        <div class="cta-shapes">
+            <div class="cta-shape cta-shape-1"></div>
+            <div class="cta-shape cta-shape-2"></div>
+        </div>
+        <div class="container">
+            <div class="cta-content">
+                <h2>Ready to Give Your Child the <span class="highlight-white">Best Start?</span></h2>
+                <p>Join the Little Stars family today! Schedule a visit, meet our teachers, and see our beautiful campus. Limited seats available for the new session.</p>
+                <div class="cta-buttons">
+                    <a href="#contact" class="btn btn-white">Schedule a Visit 📅</a>
+                    <a href="tel:+8801234567890" class="btn btn-outline-white">Call Us: +880 1234 567 890 📞</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ CONTACT SECTION ============ -->
+    <section class="contact" id="contact">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">📬 Contact Us</span>
+                <h2>Get In <span class="highlight">Touch</span></h2>
+                <p>Have questions? Want to schedule a visit? We'd love to hear from you!</p>
+            </div>
+            <div class="contact-grid" style="grid-template-columns: 1fr;">
+                <div class="contact-info">
+                    <div class="contact-info-card">
+                        <div class="contact-icon">📍</div>
+                        <div>
+                            <h4>Visit Us</h4>
+                            <p>123 Sunshine Lane, Dhanmondi<br>Dhaka 1205, Bangladesh</p>
+                        </div>
+                    </div>
+                    <div class="contact-info-card">
+                        <div class="contact-icon">📞</div>
+                        <div>
+                            <h4>Call Us</h4>
+                            <p>+880 1234 567 890<br>+880 9876 543 210</p>
+                        </div>
+                    </div>
+                    <div class="contact-info-card">
+                        <div class="contact-icon">📧</div>
+                        <div>
+                            <h4>Email Us</h4>
+                            <p>hello@littlestars.edu.bd<br>admissions@littlestars.edu.bd</p>
+                        </div>
+                    </div>
+                    <div class="contact-info-card">
+                        <div class="contact-icon">🕐</div>
+                        <div>
+                            <h4>Office Hours</h4>
+                            <p>Sunday - Thursday: 8:00 AM - 4:00 PM<br>Friday - Saturday: Closed</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="footer">
+        <div class="footer-wave">
+            <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path d="M0,40 C480,120 960,0 1440,80 L1440,0 L0,0 Z" fill="#ffffff"/>
+            </svg>
+        </div>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="#" class="logo">
+                        <span class="logo-icon">⭐</span>
+                        <span class="logo-text">Little <span class="highlight-white">Stars</span></span>
+                    </a>
+                    <p>Nurturing curious minds and building strong foundations since 2014. Where every child shines bright!</p>
+                    <div class="footer-socials">
+                        <a href="#" aria-label="Facebook">📘</a>
+                        <a href="#" aria-label="Instagram">📷</a>
+                        <a href="#" aria-label="YouTube">▶️</a>
+                        <a href="#" aria-label="Twitter">🐦</a>
+                    </div>
+                </div>
+                <div class="footer-links">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#about">About Us</a></li>
+                        <li><a href="#programs">Programs</a></li>
+                        <li><a href="#activities">Activities</a></li>
+                        <li><a href="#contact">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Programs</h4>
+                    <ul>
+                        <li><a href="#programs">Tiny Explorers (2-3)</a></li>
+                        <li><a href="#programs">Little Learners (3-4)</a></li>
+                        <li><a href="#programs">Rising Stars (4-5)</a></li>
+                        <li><a href="#programs">School Ready (5-6)</a></li>
+                    </ul>
+                </div>
+                <div class="footer-newsletter">
+                    <h4>Stay Updated</h4>
+                    <p>Subscribe to our newsletter for news, events, and parenting tips!</p>
+                    <form class="newsletter-form" id="newsletterForm">
+                        <input type="email" placeholder="Enter your email" required>
+                        <button type="submit">Subscribe ✨</button>
+                    </form>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Little Stars Preschool. All rights reserved. Made with ❤️ for little learners.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+    <script src="script.js"></script>
 </body>
 </html>

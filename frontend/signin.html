@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Preschool Connect | Sign in</title><link rel="stylesheet" href="/shared/base.css"><link rel="stylesheet" href="/shared/login.css">
+  <script type="module" src="/login.js"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <div class="brand-mark">✿</div><p class="eyebrow">PRESCHOOL CONNECT</p>
+    <p class="eyebrow" id="portal-label" hidden></p>
+    <h1 id="auth-heading">Welcome back</h1><p class="muted" id="auth-description">Sign in with your school email address and password.</p>
+    <form id="login-form" class="form-stack">
+      <label>Email address<input name="identifier" type="email" autocomplete="username" placeholder="you@example.com" required></label>
+      <label>Password<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+      <label class="check-label"><input type="checkbox" data-show-password="login-password"> Show password</label>
+      <p class="error" id="auth-error" role="alert"></p><button class="button primary" type="submit">Sign in</button>
+    </form>
+    <form id="password-form" class="form-stack" hidden>
+      <label>New password<input id="new-password" name="new_password" type="password" minlength="1" autocomplete="new-password" required></label>
+      <label>Confirm new password<input id="confirm-password" name="confirm_password" type="password" minlength="1" autocomplete="new-password" required></label>
+      <label class="check-label"><input type="checkbox" data-show-password="new-password,confirm-password"> Show password</label>
+      <p class="error" id="password-error" role="alert"></p><button class="button primary" type="submit">Set password and continue</button>
+    </form>
+    <p class="help-note">Need a different role? <a href="/portal.html">Choose a portal</a>. If you need an account or a password reset, contact your school administrator.</p>
+  </main>
+</body>
+</html>
