@@ -10,13 +10,15 @@ class ORM(BaseModel):
 
 
 class Login(BaseModel):
-    identifier: str = Field(min_length=3, max_length=255)
+    identifier: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=200)
 
     @field_validator("identifier")
     @classmethod
     def normalize_identifier(cls, value: str) -> str:
         value = value.strip()
+        if not value:
+            raise ValueError("Email or user ID is required")
         return value.lower() if "@" in value else value.upper()
 
 
@@ -109,6 +111,7 @@ class AccountCreated(BaseModel):
 
 
 class StudentInput(BaseModel):
+    user_id: int | None = Field(default=None, gt=0)
     parent_id: int = Field(gt=0)
     full_name: str = Field(min_length=1, max_length=150)
     date_of_birth: date | None = None
@@ -118,6 +121,7 @@ class StudentInput(BaseModel):
 
 class StudentRead(ORM):
     id: int
+    user_id: int | None = None
     parent_id: int
     full_name: str
     date_of_birth: date | None
@@ -179,6 +183,37 @@ class SectionRead(ORM):
 
 class EnrollmentInput(BaseModel):
     student_id: int = Field(gt=0)
+    academic_year_id: int = Field(gt=0)
+    section_id: int = Field(gt=0)
+    enrollment_date: date
+    status: Literal["active", "completed", "withdrawn"] = "active"
+
+
+class EnrollmentStudentInput(BaseModel):
+    full_name: str = Field(min_length=1, max_length=150)
+    date_of_birth: date | None = None
+    admission_date: date
+
+
+class EnrollmentParentInput(BaseModel):
+    full_name: str = Field(min_length=1, max_length=150)
+    email: str = Field(min_length=3, max_length=255)
+    phone: str | None = Field(default=None, max_length=30)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+            raise ValueError("A valid email address is required")
+        return value
+
+
+class CompleteEnrollmentInput(BaseModel):
+    student_id: int | None = Field(default=None, gt=0)
+    student: EnrollmentStudentInput | None = None
+    parent_id: int | None = Field(default=None, gt=0)
+    parent: EnrollmentParentInput | None = None
     academic_year_id: int = Field(gt=0)
     section_id: int = Field(gt=0)
     enrollment_date: date

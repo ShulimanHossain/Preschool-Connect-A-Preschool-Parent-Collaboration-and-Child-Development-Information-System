@@ -1,4 +1,7 @@
-import { request, rolePath, TOKEN_KEY } from './shared/api.js';
+import { request, rolePath, TOKEN_KEY } from '/shared/api.js';
+import { initBlueWhiteBg } from '/shared/bg.js';
+
+initBlueWhiteBg(document.body);
 
 const loginForm = document.querySelector('#login-form');
 const passwordForm = document.querySelector('#password-form');
@@ -27,7 +30,7 @@ async function enter(token) {
   const me = await request('/auth/me', {}, token);
   if (!['admin', 'teacher', 'parent'].includes(me.user.role)) throw new Error('This account has no supported role.');
   if (roles[selectedPortal] && me.user.role !== selectedPortal) {
-    throw new Error(`This email belongs to the ${roles[me.user.role]} portal. Choose that portal to continue.`);
+    throw new Error(`This account belongs to the ${roles[me.user.role]} portal. Choose that portal to continue.`);
   }
   sessionStorage.setItem(TOKEN_KEY, token);
   window.location.assign(rolePath(me.user.role));

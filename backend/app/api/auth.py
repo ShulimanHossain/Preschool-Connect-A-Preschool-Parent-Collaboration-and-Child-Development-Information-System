@@ -16,7 +16,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 def login(data: Login, db: Db):
     user = db.scalar(select(User).where(or_(User.email == data.identifier, User.user_code == data.identifier)))
     if user is None or not user.is_active or not verify_password(data.password, user.password_hash):
-        raise HTTPException(401, "Invalid email or password", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(401, "Invalid email, user ID, or password", headers={"WWW-Authenticate": "Bearer"})
     token, duration = create_token(user.id)
     return Token(access_token=token, expires_in=duration, role=user.role, must_change_password=user.must_change_password)
 

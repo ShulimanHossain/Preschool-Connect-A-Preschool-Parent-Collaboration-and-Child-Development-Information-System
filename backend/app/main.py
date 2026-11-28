@@ -10,7 +10,9 @@ from backend.app.api import academics, attendance, auth, features, profiles, sta
 from backend.database.database import engine
 
 app = FastAPI(title="Preschool Connect API", version="2.0.0")
-LOGIN_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "signin.html"
+HOME_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "index.html"
+LOGIN_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "signin.html"
+PORTAL_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "portal.html"
 
 
 @app.middleware("http")
@@ -23,6 +25,16 @@ async def prevent_frontend_cache(request, call_next):
 
 for route in (auth.router, profiles.router, staff.router, students.router, academics.router, attendance.router, features.router):
     app.include_router(route, prefix="/api/v1")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(HOME_PAGE, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+
+
+@app.get("/portal.html", include_in_schema=False)
+def portal_select():
+    return FileResponse(PORTAL_PAGE, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
 
 @app.get("/signin", include_in_schema=False)

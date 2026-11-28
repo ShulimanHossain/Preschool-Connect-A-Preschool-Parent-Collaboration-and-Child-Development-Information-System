@@ -1,11 +1,12 @@
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import case, func, or_, select
+from sqlalchemy.orm import aliased
 
 from backend.app.dependencies import AdminUser, CurrentUser, Db
 from backend.app.model import (AcademicYear, Attendance, AttendanceAudit, Class, Parent, Section, Student,
-                               StudentEnrollment, Teacher, TeacherAssignment)
+                               StudentEnrollment, Teacher, TeacherAssignment, User)
 from backend.app.schemas.api import AttendanceAuditRead, AttendanceRead, AttendanceSubmit
 
 router = APIRouter(prefix="/attendance", tags=["attendance"])
@@ -26,16 +27,29 @@ def section_roster(section_id: int, user: CurrentUser, db: Db, attendance_date: 
     if section is None: raise HTTPException(404, "Section not found")
     if user.role == "teacher": ensure_section_access(db, user, section_id)
     elif user.role != "admin": raise HTTPException(403, "Attendance roster is available to teachers and admins")
-    entries = db.execute(select(StudentEnrollment, Student).join(Student, Student.id == StudentEnrollment.student_id)
+    entries = db.execute(
+        select(StudentEnrollment, Student, User)
+        .join(Student, Student.id == StudentEnrollment.student_id)
+        .outerjoin(User, User.id == Student.user_id)
         .where(StudentEnrollment.section_id == section_id, StudentEnrollment.status == "active", Student.is_active.is_(True))
-        .order_by(Student.full_name)).all()
+        .order_by(Student.full_name)
+    ).all()
     date_value = attendance_date
     existing = {}
     if date_value:
         existing = {record.enrollment_id: record for record in db.scalars(select(Attendance).where(
             Attendance.section_id == section_id, Attendance.attendance_date == date_value)).all()}
-    return [{"enrollment_id": enrollment.id, "student_id": student.id, "student_name": student.full_name,
-             "attendance": existing.get(enrollment.id)} for enrollment, student in entries]
+    return [
+        {
+            "enrollment_id": enrollment.id,
+            "student_id": student.id,
+            "student_user_id": student.user_id,
+            "student_user_code": student_user.user_code if student_user else None,
+            "student_name": student.full_name,
+            "attendance": existing.get(enrollment.id),
+        }
+        for enrollment, student, student_user in entries
+    ]
 
 
 @router.post("/sections/{section_id}", response_model=list[AttendanceRead])
@@ -109,3 +123,109 @@ def attendance_audit(attendance_id: int, user: CurrentUser, db: Db):
         ensure_section_access(db, user, record.section_id)
     elif user.role != "admin": raise HTTPException(403, "Attendance is unavailable to this account")
     return db.scalars(select(AttendanceAudit).where(AttendanceAudit.attendance_id == attendance_id).order_by(AttendanceAudit.changed_at)).all()
+
+
+@router.get("/history/section/{section_id}")
+def section_attendance_summary(section_id: int, user: CurrentUser, db: Db):
+    if db.get(Section, section_id) is None:
+        raise HTTPException(404, "Section not found")
+    ensure_section_access(db, user, section_id)
+    rows = db.execute(
+        select(
+            Student.id,
+            Student.user_id,
+            User.user_code.label("student_user_code"),
+            Student.full_name,
+            func.coalesce(func.sum(case((Attendance.status == "present", 1), else_=0)), 0).label("total_present"),
+            func.coalesce(func.sum(case((Attendance.status == "absent", 1), else_=0)), 0).label("total_absent"),
+            func.coalesce(func.sum(case((Attendance.status == "late", 1), else_=0)), 0).label("total_late"),
+        )
+        .join(StudentEnrollment, StudentEnrollment.student_id == Student.id)
+        .outerjoin(User, User.id == Student.user_id)
+        .outerjoin(Attendance, Attendance.enrollment_id == StudentEnrollment.id)
+        .where(StudentEnrollment.section_id == section_id, StudentEnrollment.status == "active", Student.is_active.is_(True))
+        .group_by(Student.id, Student.user_id, User.user_code, Student.full_name)
+        .order_by(Student.full_name, Student.id)
+    ).all()
+    return [
+        {
+            "student_id": row.id,
+            "student_user_id": row.user_id,
+            "student_user_code": row.student_user_code,
+            "student_name": row.full_name,
+            "total_present": int(row.total_present),
+            "total_absent": int(row.total_absent),
+            "total_late": int(row.total_late),
+        }
+        for row in rows
+    ]
+
+
+@router.get("/history/student")
+def student_attendance_history(user: CurrentUser, db: Db, q: str = Query(min_length=1)):
+    if user.role not in {"admin", "teacher"}:
+        raise HTTPException(403, "Attendance history is available to teachers and admins")
+    term = q.strip()
+    StudentUser = aliased(User)
+    conditions = [
+        User.user_code == term.upper(),
+        StudentUser.user_code == term.upper(),
+        func.lower(User.email) == term.lower(),
+        User.email.ilike(f"%{term}%"),
+    ]
+    if term.isdigit():
+        conditions.append(Student.user_id == int(term))
+
+    student_query = (
+        select(Student, Parent, User, StudentUser)
+        .join(Parent, Parent.id == Student.parent_id)
+        .join(User, User.id == Parent.user_id)
+        .outerjoin(StudentUser, StudentUser.id == Student.user_id)
+        .where(or_(*conditions))
+    )
+    if user.role == "teacher":
+        teacher = db.scalar(select(Teacher).where(Teacher.user_id == user.id))
+        student_query = (
+            student_query.join(StudentEnrollment, StudentEnrollment.student_id == Student.id)
+            .join(TeacherAssignment, TeacherAssignment.section_id == StudentEnrollment.section_id)
+            .where(TeacherAssignment.teacher_id == teacher.id, TeacherAssignment.ended_at.is_(None), StudentEnrollment.status == "active")
+        )
+
+    matches = db.execute(student_query.order_by(Student.full_name, Student.id)).unique().all()
+    if not matches:
+        raise HTTPException(404, "No matching student found")
+
+    results = []
+    for student, parent, account, student_user in matches:
+        records = db.execute(
+            select(Attendance, Section, Class, AcademicYear)
+            .join(StudentEnrollment, StudentEnrollment.id == Attendance.enrollment_id)
+            .join(Section, Section.id == Attendance.section_id)
+            .join(Class, Class.id == Section.class_id)
+            .join(AcademicYear, AcademicYear.id == Attendance.academic_year_id)
+            .where(StudentEnrollment.student_id == student.id)
+            .order_by(Attendance.attendance_date.desc(), Attendance.id.desc())
+        ).all()
+        results.append({
+            "student": {
+                "id": student.id,
+                "user_id": student.user_id,
+                "student_user_code": student_user.user_code if student_user else None,
+                "full_name": student.full_name,
+                "parent_id": parent.id,
+                "parent_user_code": account.user_code,
+                "parent_email": account.email,
+            },
+            "records": [
+                {
+                    "attendance_date": att.attendance_date,
+                    "status": att.status,
+                    "remarks": att.remarks,
+                    "year_name": year.year_name,
+                    "class_name": klass.class_name,
+                    "section_name": section.section_name,
+                }
+                for att, section, klass, year in records
+            ],
+        })
+    return results

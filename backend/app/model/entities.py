@@ -12,7 +12,7 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('parent', 'teacher', 'admin')"),)
+    __table_args__ = (CheckConstraint("role IN ('parent', 'teacher', 'admin', 'student')"),)
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     user_code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
@@ -59,6 +59,7 @@ class Authority(Base):
 class Student(Base):
     __tablename__ = "students"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
     parent_id: Mapped[int] = mapped_column(ForeignKey("parents.id", ondelete="RESTRICT"), nullable=False)
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     date_of_birth: Mapped[date | None] = mapped_column(Date)

@@ -1,1 +1,199 @@
-:root{--green:#80694b}.parent-accent{color:#80694b}.child-card{border-left:4px solid #c7b285}
+/* ─── Parent Portal Specific Styles (Layout & theme come from /shared/portal.css) ─── */
+
+/* ─── Children Cards ─── */
+.children-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 20px;
+}
+
+.child-card {
+  border-top: 5px solid var(--p-accent);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.child-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(16, 42, 67, 0.1);
+}
+
+.child-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.child-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--p-accent), var(--p-brand));
+  color: #ffffff;
+  font: 800 20px Manrope, sans-serif;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.child-name {
+  margin: 0;
+  font: 800 21px/1.2 Manrope, sans-serif;
+  color: var(--p-ink);
+}
+
+.child-code {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--p-muted);
+  font-weight: 600;
+}
+
+.child-status {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.child-status.active { background: var(--p-green-bg); color: var(--p-green); }
+.child-status.inactive { background: var(--p-red-bg); color: var(--p-red); }
+
+.child-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  background: var(--p-soft);
+  border-radius: 12px;
+}
+
+.child-info-item label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--p-muted);
+  margin-bottom: 4px;
+}
+
+.child-info-item span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.enrollment-pill {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--p-blue-bg);
+  color: var(--p-blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.child-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.child-actions button {
+  flex: 1;
+  min-width: 130px;
+  min-height: 42px;
+  border-radius: 10px;
+  border: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: var(--p-brand-deep);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.child-actions button:hover {
+  background: var(--p-soft);
+  border-color: var(--p-accent);
+}
+
+/* ─── Attendance Filters & Summary ─── */
+.attendance-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.attendance-range-selector,
+.attendance-child-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.attendance-range-btn,
+.attendance-child-btn {
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--p-line);
+  background: var(--p-surface);
+  color: var(--p-ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.attendance-range-btn.selected,
+.attendance-child-btn.selected {
+  background: var(--p-brand);
+  border-color: var(--p-brand);
+  color: #ffffff;
+}
+
+.attendance-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.att-summary-card {
+  padding: 18px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.att-summary-card.total { background: var(--p-soft); }
+.att-summary-card.present { background: var(--p-green-bg); }
+.att-summary-card.absent { background: var(--p-red-bg); }
+.att-summary-card.late { background: var(--p-amber-bg); }
+
+.att-num {
+  display: block;
+  font: 800 28px/1.1 Manrope, sans-serif;
+  margin-bottom: 4px;
+}
+
+.att-summary-card.total .att-num { color: var(--p-ink); }
+.att-summary-card.present .att-num { color: var(--p-green); }
+.att-summary-card.absent .att-num { color: var(--p-red); }
+.att-summary-card.late .att-num { color: var(--p-amber); }
+
+.att-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p-ink-2);
+}
+
+@media (max-width: 780px) {
+  .children-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,1 +1,103 @@
-.form-stack .check-label{display:flex;align-items:center;gap:8px;font-weight:500}.form-stack .check-label input[type=checkbox]{width:16px;min-height:16px;margin:0;padding:0;accent-color:var(--green)}
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  padding: 38px 36px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  box-shadow: 0 18px 46px rgba(16, 42, 67, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: pFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-card .brand-mark {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #163a5f, #1d5fa7);
+  color: #ffffff;
+  font-size: 22px;
+  box-shadow: 0 8px 20px rgba(29, 95, 167, 0.25);
+}
+
+.auth-card .eyebrow {
+  color: var(--p-brand, #1d5fa7);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+.auth-card h1 {
+  font: 800 28px/1.2 Manrope, sans-serif;
+  color: var(--p-ink, #162436);
+  margin: 6px 0;
+}
+
+.auth-card .muted {
+  color: var(--p-muted, #647892);
+  font-size: 15px;
+}
+
+.form-stack label {
+  font-size: 14px;
+  color: var(--p-ink-2, #3d516b);
+}
+
+.form-stack input {
+  min-height: 44px;
+  font-size: 15px;
+  border-radius: 10px;
+  border-color: var(--p-line, #dce5f0);
+}
+
+.form-stack .check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.form-stack .check-label input[type=checkbox] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--p-brand, #1d5fa7);
+}
+
+.auth-card .button.primary {
+  min-height: 46px;
+  font-size: 15px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #163a5f, #1d5fa7);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(29, 95, 167, 0.22);
+}
+
+.auth-card .button.primary:hover {
+  background: linear-gradient(135deg, #102a43, #144378);
+}
+
+.help-note {
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--p-muted, #647892);
+}
+
+.help-note a {
+  color: var(--p-brand, #1d5fa7);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.help-note a:hover {
+  text-decoration: underline;
+}

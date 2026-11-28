@@ -7,12 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app.model import Authority, Parent, Teacher, User
+from backend.app.model import Authority, Parent, Student, Teacher, User
 from backend.app.security import hash_password
 
 
 def make_user_code(db: Session, role: str) -> str:
-    prefix, separator = {"admin": ("ADM", "-"), "teacher": ("TCH", "_"), "parent": ("PAR", "_")}[role]
+    prefix, separator = {"admin": ("ADM", "-"), "teacher": ("TCH", "_"), "parent": ("PAR", "_"), "student": ("STU", "_")}[role]
     pattern = re.compile(rf"{re.escape(prefix)}{re.escape(separator)}(\d+)")
     existing = db.scalars(select(User.user_code).where(User.role == role)).all()
     next_number = max((int(match.group(1)) for value in existing if (match := pattern.fullmatch(value))), default=0) + 1
@@ -24,8 +24,7 @@ def make_user_code(db: Session, role: str) -> str:
 
 
 def temporary_password() -> str:
-    alphabet = string.ascii_letters + string.digits + "!@#$%"
-    return "".join(secrets.choice(alphabet) for _ in range(18))
+    return f"{secrets.randbelow(10000):04d}"
 
 
 def create_account(db: Session, role: str, data, *, creator_id: int | None = None):
@@ -53,6 +52,21 @@ def create_account(db: Session, role: str, data, *, creator_id: int | None = Non
     return account, profile, password
 
 
+def create_student_user(db: Session) -> User:
+    code = make_user_code(db, "student")
+    account = User(
+        user_code=code,
+        email=f"{code.lower()}@student.local",
+        password_hash=hash_password(temporary_password()),
+        role="student",
+        must_change_password=False,
+        is_active=True,
+    )
+    db.add(account)
+    db.flush()
+    return account
+
+
 def profile_for(db: Session, user: User):
-    profile = {"parent": Parent, "teacher": Teacher, "admin": Authority}[user.role]
+    profile = {"parent": Parent, "teacher": Teacher, "admin": Authority, "student": Student}[user.role]
     return db.scalar(select(profile).where(profile.user_id == user.id))

@@ -6,7 +6,7 @@ CREATE TABLE users (
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL
-        CHECK (role IN ('parent', 'teacher', 'admin')),
+        CHECK (role IN ('parent', 'teacher', 'admin', 'student')),
     must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -51,6 +51,8 @@ CREATE TABLE authorities (
 -- 5. Permanent child record.
 CREATE TABLE students (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT UNIQUE
+        REFERENCES users(id) ON DELETE CASCADE,
     parent_id BIGINT NOT NULL
         REFERENCES parents(id) ON DELETE RESTRICT,
     full_name VARCHAR(150) NOT NULL,
@@ -60,7 +62,6 @@ CREATE TABLE students (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
 -- =========================================
 -- 1. ACADEMIC YEARS
 -- =========================================

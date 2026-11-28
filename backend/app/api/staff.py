@@ -1,8 +1,8 @@
-from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import func, or_, select
 
 from backend.app.dependencies import AdminUser, Db
-from backend.app.model import Authority, Parent, Teacher, User
+from backend.app.model import Authority, Parent, Student, Teacher, User
 from backend.app.schemas.api import AccountCreate, AccountCreated, AccountUpdate, UserRead
 from backend.app.security import hash_password
 from backend.app.service.accounts import create_account
@@ -27,9 +27,34 @@ def list_accounts(user: AdminUser, db: Db):
     return db.scalars(select(User).order_by(User.role, User.user_code)).all()
 
 
+@router.get("/search", response_model=list[UserRead])
+def search_accounts(user: AdminUser, db: Db, q: str = Query(default="")):
+    term = q.strip()
+    if not term:
+        return []
+    conditions = [
+        User.user_code == term.upper(),
+        func.lower(User.email) == term.lower(),
+        User.email.ilike(f"%{term}%"),
+    ]
+    return db.scalars(select(User).where(or_(*conditions)).order_by(User.role, User.user_code)).all()
+
+
 @router.get("/parents")
 def list_parents(user: AdminUser, db: Db):
     return db.scalars(select(Parent).order_by(Parent.full_name, Parent.id)).all()
+
+
+@router.get("/parents/lookup")
+def lookup_parent(user: AdminUser, db: Db, q: str = Query(min_length=1)):
+    term = q.strip()
+    conditions = [User.user_code == term.upper(), func.lower(User.email) == term.lower()]
+    row = db.execute(select(Parent, User).join(User, User.id == Parent.user_id).where(or_(*conditions))).first()
+    if row is None:
+        raise HTTPException(404, "Parent not found")
+    parent, account = row
+    return {"id": parent.id, "user_id": account.id, "user_code": account.user_code,
+            "full_name": parent.full_name, "email": account.email, "phone": parent.phone}
 
 
 @router.get("/teachers")
@@ -54,10 +79,10 @@ def update_account(user_id: int, data: AccountUpdate, user: AdminUser, db: Db):
             if assigned is not None:
                 raise HTTPException(409, "Reassign the teacher's section before deactivating this account")
         account.is_active = changes.pop("is_active")
-    profile_cls = {"parent": Parent, "teacher": Teacher, "admin": Authority}[account.role]
+    profile_cls = {"parent": Parent, "teacher": Teacher, "admin": Authority, "student": Student}[account.role]
     profile = db.scalar(select(profile_cls).where(profile_cls.user_id == account.id)) if profile_cls else None
     profile_fields = {"parent": {"full_name", "phone"}, "teacher": {"full_name", "phone", "hire_date"},
-                      "admin": {"full_name", "phone", "designation"}}[account.role]
+                      "admin": {"full_name", "phone", "designation"}, "student": {"full_name"}}[account.role]
     invalid_fields = changes.keys() - profile_fields
     if invalid_fields:
         raise HTTPException(422, f"Fields are not valid for a {account.role} account: {', '.join(sorted(invalid_fields))}")

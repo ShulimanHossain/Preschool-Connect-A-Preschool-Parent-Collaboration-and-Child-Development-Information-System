@@ -8,8 +8,10 @@ from backend.app.dependencies import AdminUser, CurrentUser, Db
 from backend.app.model import (AcademicYear, Class, EnrollmentSectionHistory, Parent, Section, Student,
                                StudentEnrollment, Teacher, TeacherAssignment, User)
 from backend.app.schemas.api import (AcademicYearInput, AcademicYearRead, AssignmentInput, AssignmentRead,
-                                     ClassInput, ClassRead, EnrollmentHistoryRead, EnrollmentInput,
-                                     EnrollmentRead, SectionInput, SectionMove, SectionRead)
+                                     ClassInput, ClassRead, CompleteEnrollmentInput, EnrollmentHistoryRead,
+                                     EnrollmentInput, EnrollmentRead, SectionInput, SectionMove, SectionRead)
+from backend.app.security import hash_password
+from backend.app.service.accounts import create_student_user, make_user_code, temporary_password
 
 router = APIRouter(tags=["academic management"])
 
@@ -157,6 +159,115 @@ def create_enrollment(data: EnrollmentInput, user: AdminUser, db: Db):
     except IntegrityError as exc:
         db.rollback(); raise HTTPException(409, "Student already has an enrollment in this academic year") from exc
     db.refresh(row); return row
+
+
+@router.post("/enrollments/complete", status_code=201)
+def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, db: Db):
+    section = ensure_capacity(db, data.section_id)
+    if section.academic_year_id != data.academic_year_id:
+        raise HTTPException(422, "Section does not belong to selected academic year")
+
+    parent_created = False
+    temp_password = None
+    try:
+        if data.student_id is not None:
+            student = db.get(Student, data.student_id)
+            if student is None:
+                raise HTTPException(404, "Student not found")
+            parent = db.get(Parent, student.parent_id)
+            account = db.get(User, parent.user_id)
+            student_account = db.get(User, student.user_id) if student.user_id else None
+        else:
+            if data.student is None:
+                raise HTTPException(422, "Student information is required")
+            if data.parent_id is not None:
+                parent = db.get(Parent, data.parent_id)
+                if parent is None:
+                    raise HTTPException(404, "Parent not found")
+                account = db.get(User, parent.user_id)
+            else:
+                if data.parent is None:
+                    raise HTTPException(422, "Parent information is required")
+                existing_email = db.scalar(select(User.id).where(User.email == data.parent.email))
+                if existing_email is not None:
+                    raise HTTPException(409, "An account with this email already exists")
+                temp_password = temporary_password()
+                account = User(
+                    user_code=make_user_code(db, "parent"),
+                    email=data.parent.email,
+                    password_hash=hash_password(temp_password),
+                    role="parent",
+                    must_change_password=True,
+                )
+                db.add(account)
+                db.flush()
+                parent = Parent(
+                    user_id=account.id,
+                    full_name=data.parent.full_name.strip(),
+                    phone=data.parent.phone,
+                )
+                db.add(parent)
+                db.flush()
+                parent_created = True
+
+            student_account = create_student_user(db)
+            student = Student(
+                user_id=student_account.id,
+                parent_id=parent.id,
+                full_name=data.student.full_name.strip(),
+                date_of_birth=data.student.date_of_birth,
+                admission_date=data.student.admission_date,
+                is_active=True,
+            )
+            db.add(student)
+            db.flush()
+
+        enrollment = StudentEnrollment(
+            student_id=student.id,
+            academic_year_id=data.academic_year_id,
+            section_id=data.section_id,
+            enrollment_date=data.enrollment_date,
+            status=data.status,
+        )
+        db.add(enrollment)
+        db.flush()
+        db.add(EnrollmentSectionHistory(
+            enrollment_id=enrollment.id,
+            academic_year_id=enrollment.academic_year_id,
+            from_section_id=None,
+            to_section_id=enrollment.section_id,
+            changed_by_user_id=user.id,
+            change_reason="Initial enrollment",
+        ))
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Student already has an enrollment in this academic year or email already exists") from exc
+
+    db.refresh(enrollment)
+    db.refresh(student)
+    db.refresh(parent)
+    db.refresh(account)
+    return {
+        "enrollment": EnrollmentRead.model_validate(enrollment),
+        "student_id": student.id,
+        "student_user_id": student.user_id,
+        "student_user_code": student_account.user_code if student_account else None,
+        "student_created": data.student_id is None,
+        "student_name": student.full_name,
+        "student_dob": student.date_of_birth,
+        "admission_date": student.admission_date,
+        "parent_id": parent.id,
+        "parent_name": parent.full_name,
+        "parent_phone": parent.phone,
+        "parent_created": parent_created,
+        "user_code": account.user_code,
+        "email": account.email,
+        "temporary_password": temp_password,
+    }
 
 
 @router.post("/enrollments/{enrollment_id}/move", response_model=EnrollmentRead)
