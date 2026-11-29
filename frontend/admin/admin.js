@@ -386,7 +386,7 @@ async function showTeachers() {
         <button class="button primary" type="submit">Search</button>
         <button class="button secondary" type="button" id="show-all-teachers-btn">Show all teachers</button>
       </form>
-      <div id="teacher-results"></div>
+      <div id="teacher-results"><p class="muted">Enter a teacher name, User ID, or email to search, or click "Show all teachers".</p></div>
     </section>
   `;
 
@@ -415,14 +415,17 @@ async function showTeachers() {
 
   view.querySelector('#teacher-search-form').addEventListener('submit', e => {
     e.preventDefault();
-    loadTeachers(view.querySelector('#teacher-search-input').value.trim());
+    const q = view.querySelector('#teacher-search-input').value.trim();
+    if (!q) {
+      showToast('Enter a teacher name, User ID, or email to search.', true);
+      return;
+    }
+    loadTeachers(q);
   });
   view.querySelector('#show-all-teachers-btn').addEventListener('click', () => {
     view.querySelector('#teacher-search-input').value = '';
     loadTeachers('');
   });
-
-  await loadTeachers('');
 }
 
 async function showAcademics() {
