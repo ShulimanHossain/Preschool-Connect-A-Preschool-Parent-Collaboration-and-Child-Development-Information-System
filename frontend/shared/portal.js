@@ -6,6 +6,7 @@ const DEFAULT_ICONS = {
   dashboard: '🏠',
   accounts: '👥',
   students: '🎓',
+  teachers: '👩‍🏫',
   academics: '🏛️',
   section_details: '🏫',
   enrollments: '📝',

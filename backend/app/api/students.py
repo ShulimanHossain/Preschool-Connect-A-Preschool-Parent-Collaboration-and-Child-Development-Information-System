@@ -126,6 +126,46 @@ def search_students(user: AdminUser, db: Db, q: str = Query(default="")):
     return [serialize_student_summary(db, student, parent, account, student_user) for student, parent, account, student_user in rows]
 
 
+@router.get("/by-class")
+def students_by_class(
+    user: AdminUser,
+    db: Db,
+    class_id: int = Query(gt=0),
+    section_id: int | None = Query(default=None, gt=0),
+):
+    StudentUser = aliased(User)
+    ParentUser = aliased(User)
+    q = (
+        select(Student, StudentUser, Parent, ParentUser, Section)
+        .join(StudentEnrollment, StudentEnrollment.student_id == Student.id)
+        .join(Section, Section.id == StudentEnrollment.section_id)
+        .join(Parent, Parent.id == Student.parent_id)
+        .join(ParentUser, ParentUser.id == Parent.user_id)
+        .outerjoin(StudentUser, StudentUser.id == Student.user_id)
+        .where(
+            Section.class_id == class_id,
+            StudentEnrollment.status == "active",
+            Student.is_active.is_(True),
+        )
+    )
+    if section_id is not None:
+        q = q.where(Section.id == section_id)
+    rows = db.execute(q.order_by(Section.section_name, Student.full_name, Student.id)).all()
+    return [
+        {
+            "id": student.id,
+            "student_user_code": student_user.user_code if student_user else None,
+            "full_name": student.full_name,
+            "section_id": section.id,
+            "section_name": section.section_name,
+            "parent_name": parent.full_name,
+            "parent_email": parent_user.email,
+            "parent_phone": parent.phone,
+        }
+        for student, student_user, parent, parent_user, section in rows
+    ]
+
+
 @router.get("/{student_id}/details")
 def get_student_details(student_id: int, user: AdminUser, db: Db):
     StudentUser = aliased(User)

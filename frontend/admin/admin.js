@@ -6,7 +6,7 @@ import { showAdminRewards } from '../shared/rewards.js';
 
 let portal;
 const nav = [
-  ['overview', 'Overview', showOverview], ['accounts', 'User accounts', showAccounts], ['students', 'Students', showStudents],
+  ['overview', 'Overview', showOverview], ['accounts', 'User accounts', showAccounts], ['students', 'Students', showStudents], ['teachers', 'Teachers', showTeachers],
   ['academics', 'Academic structure', showAcademics], ['section_details', 'Section details', showSectionDetails], ['enrollments', 'Enrollments', showEnrollments], ['attendance', 'Attendance', () => showAttendancePortal(portal)], ['rewards', 'Rewards', () => showAdminRewards(portal)], ['curriculum', 'Curriculum', () => showCurriculum(portal, true)], ['announcements', 'Announcements', () => showAnnouncements(portal, true)], ['meetings', 'Meetings', () => showMeetings(portal)], ['profile', 'My profile', () => showMyProfile(portal)],
 ];
 portal = await mountPortal('admin', 'Admin', nav);
@@ -129,7 +129,95 @@ async function showAccounts() {
 }
 
 async function showStudents() {
-  view.innerHTML = `<section class="panel"><h2>Search students</h2><p class="muted">Search by Student ID, Parent User ID, or Parent email. New students are added from the Enrollments tab.</p><form id="student-search-form" class="toolbar"><input id="student-search-input" name="q" placeholder="Student ID, Parent ID, or Parent email" style="min-width:260px" required><button class="button primary" type="submit">Search</button></form><div id="student-results"><p class="muted">Enter a Student ID, Parent ID, or Parent email to search.</p></div></section><section class="panel" id="student-details" hidden><div id="student-detail-header"></div><div class="toolbar" id="student-detail-tabs"><button class="button secondary" type="button" data-tab="info">Student &amp; parent info</button><button class="button secondary" type="button" data-tab="attendance">Attendance history</button><button class="button secondary" type="button" data-tab="remarks">Teacher remarks</button></div><div id="student-detail-body"></div></section><section class="panel" id="student-update-panel" hidden></section>`;
+  const [years, classes, sections] = await Promise.all([
+    request('/academic-years'),
+    request('/classes'),
+    request('/sections'),
+  ]);
+
+  view.innerHTML = `
+    <section class="panel">
+      <h2>Search students</h2>
+      <p class="muted">Search by Student ID, Parent User ID, or Parent email. New students are added from the Enrollments tab.</p>
+      <form id="student-search-form" class="toolbar">
+        <input id="student-search-input" name="q" placeholder="Student ID, Parent ID, or Parent email" style="min-width:260px" required>
+        <button class="button primary" type="submit">Search</button>
+      </form>
+      <div id="student-results"><p class="muted">Enter a Student ID, Parent ID, or Parent email to search.</p></div>
+    </section>
+
+    <section class="panel">
+      <h2>View students by class &amp; section</h2>
+      <p class="muted">Select a class to view all enrolled students, or filter to a specific section.</p>
+      <div class="form-grid" style="margin-bottom:14px">
+        <label>Class
+          <select id="stu-filter-class">
+            <option value="">Select a class</option>
+            ${classes.map(c => {
+              const yr = years.find(y => y.id === c.academic_year_id);
+              return `<option value="${c.id}">${esc(c.class_name)}${yr ? ` (${esc(yr.year_name)})` : ''}</option>`;
+            }).join('')}
+          </select>
+        </label>
+        <label>Section
+          <select id="stu-filter-section" disabled>
+            <option value="">All sections</option>
+          </select>
+        </label>
+      </div>
+      <div id="class-student-results"><p class="muted">Select a class above to view students.</p></div>
+    </section>
+
+    <section class="panel" id="student-details" hidden><div id="student-detail-header"></div><div class="toolbar" id="student-detail-tabs"><button class="button secondary" type="button" data-tab="info">Student &amp; parent info</button><button class="button secondary" type="button" data-tab="attendance">Attendance history</button><button class="button secondary" type="button" data-tab="remarks">Teacher remarks</button></div><div id="student-detail-body"></div></section>
+    <section class="panel" id="student-update-panel" hidden></section>
+  `;
+
+  const classSel = view.querySelector('#stu-filter-class');
+  const sectionSel = view.querySelector('#stu-filter-section');
+  const classResultsBox = view.querySelector('#class-student-results');
+
+  const loadClassStudents = async () => {
+    const classId = Number(classSel.value);
+    if (!classId) {
+      classResultsBox.innerHTML = '<p class="muted">Select a class above to view students.</p>';
+      return;
+    }
+    const sectionId = Number(sectionSel.value) || null;
+    try {
+      const url = `/students/by-class?class_id=${classId}${sectionId ? `&section_id=${sectionId}` : ''}`;
+      const rows = await request(url);
+      if (!rows.length) {
+        classResultsBox.innerHTML = '<p class="muted">No active students found for this selection.</p>';
+        return;
+      }
+      classResultsBox.innerHTML = table(
+        ['Student Name', 'Student User ID', 'Section', 'Parent Name', 'Parent Email', 'Parent Phone'],
+        rows.map(r => [
+          esc(r.full_name),
+          esc(r.student_user_code || '—'),
+          esc(r.section_name),
+          esc(r.parent_name),
+          esc(r.parent_email),
+          esc(r.parent_phone || '—'),
+        ])
+      );
+    } catch (error) { showToast(error.message, true); }
+  };
+
+  classSel.addEventListener('change', () => {
+    const classId = Number(classSel.value);
+    if (!classId) {
+      sectionSel.innerHTML = '<option value="">All sections</option>';
+      sectionSel.disabled = true;
+    } else {
+      const matching = sections.filter(s => s.class_id === classId);
+      sectionSel.disabled = false;
+      sectionSel.innerHTML = `<option value="">All sections</option>${matching.map(s => `<option value="${s.id}">${esc(s.section_name)}</option>`).join('')}`;
+    }
+    loadClassStudents();
+  });
+
+  sectionSel.addEventListener('change', loadClassStudents);
 
   let activeDetails = null;
   let activeTab = 'info';
@@ -286,6 +374,55 @@ async function showStudents() {
     e.preventDefault();
     runSearch(view.querySelector('#student-search-input').value.trim());
   });
+}
+
+async function showTeachers() {
+  view.innerHTML = `
+    <section class="panel">
+      <h2>Teachers</h2>
+      <p class="muted">Search by teacher name, User ID (e.g. TCH_01), or email, or view all teachers.</p>
+      <form id="teacher-search-form" class="toolbar">
+        <input id="teacher-search-input" placeholder="Teacher name, User ID, or email" style="min-width:260px">
+        <button class="button primary" type="submit">Search</button>
+        <button class="button secondary" type="button" id="show-all-teachers-btn">Show all teachers</button>
+      </form>
+      <div id="teacher-results"></div>
+    </section>
+  `;
+
+  const loadTeachers = async (q = '') => {
+    const box = view.querySelector('#teacher-results');
+    try {
+      const list = await request(`/accounts/teachers/details${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      box.innerHTML = list.length
+        ? table(
+            ['Teacher Name', 'User ID', 'Email', 'Date of joining', 'Dedicated section', 'Class', 'Status'],
+            list.map(t => [
+              esc(t.full_name),
+              esc(t.user_code),
+              esc(t.email),
+              dateLabel(t.hire_date),
+              esc(t.section_name || 'Not assigned'),
+              esc(t.class_name || '—'),
+              t.is_active ? 'Active' : 'Inactive',
+            ])
+          )
+        : '<p class="muted">No matching teachers found.</p>';
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  };
+
+  view.querySelector('#teacher-search-form').addEventListener('submit', e => {
+    e.preventDefault();
+    loadTeachers(view.querySelector('#teacher-search-input').value.trim());
+  });
+  view.querySelector('#show-all-teachers-btn').addEventListener('click', () => {
+    view.querySelector('#teacher-search-input').value = '';
+    loadTeachers('');
+  });
+
+  await loadTeachers('');
 }
 
 async function showAcademics() {

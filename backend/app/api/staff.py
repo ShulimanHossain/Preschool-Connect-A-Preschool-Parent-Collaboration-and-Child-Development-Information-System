@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 
 from backend.app.dependencies import AdminUser, Db
-from backend.app.model import Authority, Parent, Student, Teacher, User
+from backend.app.model import Authority, Class, Parent, Section, Student, Teacher, TeacherAssignment, User
 from backend.app.schemas.api import AccountCreate, AccountCreated, AccountUpdate, AdminAccountCreate, UserRead
 from backend.app.security import hash_password
 from backend.app.service.accounts import create_account
@@ -66,6 +66,46 @@ def lookup_parent(user: AdminUser, db: Db, q: str = Query(min_length=1)):
 @router.get("/teachers")
 def list_teachers(user: AdminUser, db: Db):
     return db.scalars(select(Teacher).order_by(Teacher.full_name, Teacher.id)).all()
+
+
+@router.get("/teachers/details")
+def list_teacher_details(user: AdminUser, db: Db, q: str = Query(default="")):
+    term = q.strip()
+    query = (
+        select(Teacher, User, Section, Class)
+        .join(User, User.id == Teacher.user_id)
+        .outerjoin(
+            TeacherAssignment,
+            (TeacherAssignment.teacher_id == Teacher.id) & (TeacherAssignment.ended_at.is_(None)),
+        )
+        .outerjoin(Section, Section.id == TeacherAssignment.section_id)
+        .outerjoin(Class, Class.id == Section.class_id)
+    )
+    if term:
+        query = query.where(
+            or_(
+                User.user_code == term.upper(),
+                func.lower(User.email) == term.lower(),
+                User.email.ilike(f"%{term}%"),
+                Teacher.full_name.ilike(f"%{term}%"),
+            )
+        )
+    rows = db.execute(query.order_by(Teacher.full_name, User.user_code)).all()
+    return [
+        {
+            "id": teacher.id,
+            "user_id": account.id,
+            "user_code": account.user_code,
+            "full_name": teacher.full_name,
+            "email": account.email,
+            "phone": teacher.phone,
+            "hire_date": teacher.hire_date,
+            "is_active": account.is_active,
+            "section_name": section.section_name if section else None,
+            "class_name": klass.class_name if klass else None,
+        }
+        for teacher, account, section, klass in rows
+    ]
 
 
 @router.patch("/{user_id}", response_model=UserRead)
