@@ -2,9 +2,11 @@ import { mountPortal, showProfile as showMyProfile, table } from '../shared/port
 import { dateLabel, escapeHtml as esc } from '../shared/api.js';
 import { showAnnouncements, showCurriculum, showReports } from '../shared/features.js';
 import { showAttendancePortal } from '../shared/attendance.js';
+import { showTeacherRewards } from '../shared/rewards.js';
+import { showTeacherMissions } from '../shared/missions.js';
 
 let portal;
-const menu = [['overview', 'Overview', showOverview], ['sections', 'My section', showSections], ['attendance', 'Attendance', () => showAttendancePortal(portal)], ['reports', 'Activity reports', () => showReports(portal, true)], ['curriculum', 'Curriculum', () => showCurriculum(portal)], ['announcements', 'Announcements', () => showAnnouncements(portal)], ['profile', 'My profile', () => showMyProfile(portal)]];
+const menu = [['overview', 'Overview', showOverview], ['sections', 'My section', showSections], ['attendance', 'Attendance', () => showAttendancePortal(portal)], ['rewards', 'Rewards', () => showTeacherRewards(portal)], ['missions', 'Missions', () => showTeacherMissions(portal)], ['reports', 'Activity reports', () => showReports(portal, true)], ['curriculum', 'Curriculum', () => showCurriculum(portal)], ['announcements', 'Announcements', () => showAnnouncements(portal)], ['profile', 'My profile', () => showMyProfile(portal)]];
 portal = await mountPortal('teacher', 'Teacher', menu);
 portal.activate('overview');
 const { view, request, showToast } = portal;
