@@ -310,8 +310,8 @@ def submit_mission(mission_id: int, data: MissionSubmitInput, user: CurrentUser,
         )
     )
 
-    if sub is not None and sub.status == "approved":
-        return sub
+    if sub is not None and sub.status in {"done", "approved"}:
+        raise HTTPException(409, "Mission has already been submitted")
 
     if sub is None:
         sub = MissionSubmission(

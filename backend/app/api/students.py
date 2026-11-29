@@ -28,10 +28,36 @@ def visible_students_query(db, user):
 
 @router.get("", response_model=list[StudentRead])
 def list_students(user: CurrentUser, db: Db, include_inactive: bool = Query(False)):
-    query = visible_students_query(db, user)
+    base_students = visible_students_query(db, user)
     if not include_inactive:
-        query = query.where(Student.is_active.is_(True))
-    return db.scalars(query.order_by(Student.full_name, Student.id)).unique().all()
+        base_students = base_students.where(Student.is_active.is_(True))
+    sub = base_students.subquery()
+    StudentUser = aliased(User)
+    ParentUser = aliased(User)
+    rows = db.execute(
+        select(Student, Parent, ParentUser, StudentUser)
+        .join(sub, sub.c.id == Student.id)
+        .join(Parent, Parent.id == Student.parent_id)
+        .join(ParentUser, ParentUser.id == Parent.user_id)
+        .outerjoin(StudentUser, StudentUser.id == Student.user_id)
+        .order_by(Student.full_name, Student.id)
+    ).unique().all()
+    return [
+        {
+            "id": student.id,
+            "user_id": student.user_id,
+            "student_user_code": student_user.user_code if student_user else None,
+            "parent_id": student.parent_id,
+            "parent_name": parent.full_name,
+            "parent_email": parent_user.email,
+            "parent_phone": parent.phone,
+            "full_name": student.full_name,
+            "date_of_birth": student.date_of_birth,
+            "admission_date": student.admission_date,
+            "is_active": student.is_active,
+        }
+        for student, parent, parent_user, student_user in rows
+    ]
 
 
 def serialize_student_summary(db, student: Student, parent: Parent, account: User, student_user: User | None = None):

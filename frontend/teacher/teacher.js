@@ -32,6 +32,38 @@ async function showOverview() {
 }
 
 async function showSections() {
-  const [sections, students] = await Promise.all([request('/sections'), request('/students')]);
-  view.innerHTML = `<section class="panel"><h2>Your assigned sections</h2>${table(['Section','Class ID','Academic year','Capacity'], sections.map(x => [esc(x.section_name), x.class_id, x.academic_year_id, x.capacity]))}</section><section class="panel"><h2>Your assigned students</h2>${table(['Student','Date of birth','Admission date'], students.map(x => [esc(x.full_name), dateLabel(x.date_of_birth), dateLabel(x.admission_date)]))}</section>`;
+  const [sections, students, classes, years] = await Promise.all([
+    request('/sections'),
+    request('/students'),
+    request('/classes'),
+    request('/academic-years'),
+  ]);
+  view.innerHTML = `
+    <section class="panel">
+      <h2>Your assigned sections</h2>
+      ${table(
+        ['Section', 'Class', 'Academic year', 'Capacity'],
+        sections.map(x => {
+          const cls = classes.find(c => c.id === x.class_id);
+          const yr = years.find(y => y.id === x.academic_year_id);
+          return [esc(x.section_name), esc(cls?.class_name || `Class #${x.class_id}`), esc(yr?.year_name || `Year #${x.academic_year_id}`), x.capacity];
+        })
+      )}
+    </section>
+    <section class="panel">
+      <h2>Your assigned students</h2>
+      ${table(
+        ['Student ID', 'Student', 'Date of birth', 'Admission date', 'Parent name', 'Parent email', 'Parent phone'],
+        students.map(x => [
+          esc(x.student_user_code || '—'),
+          esc(x.full_name),
+          dateLabel(x.date_of_birth),
+          dateLabel(x.admission_date),
+          esc(x.parent_name || '—'),
+          esc(x.parent_email || '—'),
+          esc(x.parent_phone || '—'),
+        ])
+      )}
+    </section>
+  `;
 }

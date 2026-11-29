@@ -20,7 +20,7 @@ export async function showTeacherRewards(portal) {
 
   const openAwardSheet = (targets, dailyCap) => {
     const lastCat = localStorage.getItem('rw-last-cat') || awardableCats[0]?.code || 'kindness';
-    let chosenCat = lastCat;
+    const chosenCats = new Set([awardableCats.some(c => c.code === lastCat) ? lastCat : (awardableCats[0]?.code || 'kindness')]);
     let chosenPts = 1;
 
     const backdrop = document.createElement('div');
@@ -31,10 +31,10 @@ export async function showTeacherRewards(portal) {
           <h3 style="margin:0">⭐ Award stars (${targets.length} ${targets.length === 1 ? 'child' : 'children'})</h3>
           <button type="button" class="button secondary rw-close-sheet">Close</button>
         </div>
-        <p class="muted" style="margin:6px 0">${targets.map(t => esc(t.student_name)).join(', ')}</p>
+        <p class="muted" style="margin:6px 0">${targets.map(t => esc(t.student_name)).join(', ')} · Select one or more categories</p>
         <div class="rw-cat-grid">
           ${awardableCats.map(c => `
-            <button type="button" class="rw-cat-btn ${c.code === chosenCat ? 'active' : ''}" data-cat="${esc(c.code)}">
+            <button type="button" class="rw-cat-btn ${chosenCats.has(c.code) ? 'active' : ''}" data-cat="${esc(c.code)}">
               <span>${c.icon}</span><span>${esc(c.label)}</span>
             </button>
           `).join('')}
@@ -42,16 +42,27 @@ export async function showTeacherRewards(portal) {
         <div class="rw-points-row">
           ${[1, 2, 3].map(p => `<button type="button" class="rw-pt-btn ${p === chosenPts ? 'active' : ''}" data-pts="${p}">+${p} ⭐</button>`).join('')}
         </div>
+        <p class="muted" id="rw-award-summary" style="margin:6px 0 10px"></p>
         <label style="display:block;margin:10px 0">
           <span class="muted">Optional note</span>
           <input type="text" id="rw-note" maxlength="255" placeholder="e.g. Helped clean up blocks" style="width:100%;margin-top:4px">
         </label>
         <div class="toolbar" style="margin-top:14px">
-          <button type="button" class="button rw-btn" id="rw-submit-award">Give Star(s)</button>
+          <button type="button" class="button primary rw-btn" id="rw-submit-award">Give Star(s)</button>
         </div>
       </div>
     `;
     document.body.append(backdrop);
+
+    const summaryEl = backdrop.querySelector('#rw-award-summary');
+    const syncSummary = () => {
+      const catCount = chosenCats.size;
+      const totalPerChild = catCount * chosenPts;
+      summaryEl.textContent = catCount
+        ? `Total per child: +${totalPerChild} ⭐ (${catCount} categor${catCount === 1 ? 'y' : 'ies'} × +${chosenPts} ⭐ · daily cap ${dailyCap})`
+        : 'Select at least one category.';
+    };
+    syncSummary();
 
     const close = () => backdrop.remove();
     backdrop.querySelector('.rw-close-sheet').addEventListener('click', close);
@@ -59,8 +70,11 @@ export async function showTeacherRewards(portal) {
 
     backdrop.querySelectorAll('.rw-cat-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        chosenCat = btn.dataset.cat;
-        backdrop.querySelectorAll('.rw-cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+        const code = btn.dataset.cat;
+        if (chosenCats.has(code)) chosenCats.delete(code);
+        else chosenCats.add(code);
+        btn.classList.toggle('active', chosenCats.has(code));
+        syncSummary();
       });
     });
 
@@ -68,26 +82,38 @@ export async function showTeacherRewards(portal) {
       btn.addEventListener('click', () => {
         chosenPts = Number(btn.dataset.pts);
         backdrop.querySelectorAll('.rw-pt-btn').forEach(b => b.classList.toggle('active', b === btn));
+        syncSummary();
       });
     });
 
     backdrop.querySelector('#rw-submit-award').addEventListener('click', async () => {
+      if (!chosenCats.size) {
+        showToast('Select at least one category.', true);
+        return;
+      }
       const note = backdrop.querySelector('#rw-note').value.trim() || null;
-      localStorage.setItem('rw-last-cat', chosenCat);
+      const cats = [...chosenCats];
+      localStorage.setItem('rw-last-cat', cats[0]);
+      const awards = [];
+      for (const target of targets) {
+        for (const category of cats) {
+          awards.push({
+            enrollment_id: target.enrollment_id,
+            category,
+            points: chosenPts,
+            note,
+          });
+        }
+      }
       try {
         await request('/rewards/stars', {
           method: 'POST',
           body: JSON.stringify({
             section_id: currentSectionId,
-            awards: targets.map(t => ({
-              enrollment_id: t.enrollment_id,
-              category: chosenCat,
-              points: chosenPts,
-              note,
-            })),
+            awards,
           }),
         });
-        showToast(`Awarded +${chosenPts} star(s)!`);
+        showToast(`Awarded +${cats.length * chosenPts} star(s)!`);
         selectedEnrollments.clear();
         multiMode = false;
         close();

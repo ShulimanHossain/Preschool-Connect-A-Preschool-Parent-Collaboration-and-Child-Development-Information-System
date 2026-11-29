@@ -145,7 +145,11 @@ class StudentInput(BaseModel):
 class StudentRead(ORM):
     id: int
     user_id: int | None = None
+    student_user_code: str | None = None
     parent_id: int
+    parent_name: str | None = None
+    parent_email: str | None = None
+    parent_phone: str | None = None
     full_name: str
     date_of_birth: date | None
     admission_date: date

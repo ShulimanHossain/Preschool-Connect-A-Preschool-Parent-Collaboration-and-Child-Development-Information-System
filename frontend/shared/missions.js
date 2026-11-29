@@ -210,10 +210,11 @@ export async function showParentMissions(portal) {
             <div class="muted"><small>For ${esc(m.student_name)} • Due ${dateLabel(m.due_date)}</small></div>
             <p style="margin:4px 0">${esc(m.instructions)}</p>
             <div>${statusChip(m.submission_status)}</div>
+            ${m.parent_note && (m.submission_status === 'done' || m.submission_status === 'approved') ? `<p class="muted" style="margin:2px 0"><strong>Your note:</strong> ${esc(m.parent_note)}</p>` : ''}
             ${m.teacher_feedback ? `<p class="muted" style="margin:2px 0"><strong>Teacher:</strong> ${esc(m.teacher_feedback)}</p>` : ''}
-            ${m.status === 'active' && m.submission_status !== 'approved' ? `
+            ${m.status === 'active' && (m.submission_status === 'not_done' || m.submission_status === 'redo') ? `
               <input type="text" class="ms-note-input" data-mid="${m.id}" data-sid="${m.student_id}" maxlength="500" placeholder="Optional note (e.g. Found an apple, ball, cup!)" value="${esc(m.parent_note || '')}">
-              <button type="button" class="button rw-btn ms-did-it-btn" data-mid="${m.id}" data-sid="${m.student_id}">
+              <button type="button" class="button primary rw-btn ms-did-it-btn" data-mid="${m.id}" data-sid="${m.student_id}">
                 ✓ We did it!
               </button>
             ` : ''}
