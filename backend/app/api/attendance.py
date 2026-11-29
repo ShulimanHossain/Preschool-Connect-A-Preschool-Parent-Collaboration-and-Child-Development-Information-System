@@ -1,4 +1,5 @@
 from datetime import date, datetime, timezone
+import logging
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import case, func, or_, select
@@ -8,7 +9,9 @@ from backend.app.dependencies import AdminUser, CurrentUser, Db
 from backend.app.model import (AcademicYear, Attendance, AttendanceAudit, Class, Parent, Section, Student,
                                StudentEnrollment, Teacher, TeacherAssignment, User)
 from backend.app.schemas.api import AttendanceAuditRead, AttendanceRead, AttendanceSubmit
+from backend.app.service.rewards import evaluate_badges
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/attendance", tags=["attendance"])
 
 
@@ -87,6 +90,13 @@ def submit_attendance(section_id: int, data: AttendanceSubmit, user: CurrentUser
     except Exception:
         db.rollback(); raise
     for row in rows: db.refresh(row)
+    for row in rows:
+        try:
+            evaluate_badges(db, row.enrollment_id)
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("Badge evaluation failed for enrollment %s", row.enrollment_id)
     return rows
 
 
