@@ -1,4 +1,4 @@
-﻿from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 import base64, binascii, re
 from uuid import uuid4
@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, or_
 
 from backend.app.dependencies import AdminUser, CurrentUser, Db
-from backend.app.model import (Announcement, Class, CurriculumDocument, DailyActivityReport, Meeting,
-    Notification, Parent, Section, Student, StudentEnrollment, Teacher, TeacherAssignment)
+from backend.app.model import (Announcement, BadgeDefinition, Class, CurriculumDocument, DailyActivityReport, HomeMission,
+    Meeting, Notification, Parent, Section, Student, StudentBadge, StudentEnrollment, Teacher, TeacherAssignment)
 
 router = APIRouter(tags=["school features"])
 
@@ -258,13 +258,33 @@ def update_meeting(meeting_id:int,data:MeetingInput,user:AdminUser,db:Db):
 def list_notifications(user:CurrentUser,db:Db):
     if user.role!="parent": raise HTTPException(403,"Notifications are available to parents")
     pid=parent_id(db,user)
-    rows=db.execute(select(Notification,Announcement,Meeting).outerjoin(Announcement,(Notification.source_type=="announcement")&(Announcement.id==Notification.source_id)).outerjoin(Meeting,(Notification.source_type=="meeting")&(Meeting.id==Notification.source_id)).where(Notification.parent_id==pid).order_by(Notification.created_at.desc())).all()
+    rows=db.execute(
+        select(Notification,Announcement,Meeting,HomeMission,StudentBadge,BadgeDefinition,Student)
+        .outerjoin(Announcement,(Notification.source_type=="announcement")&(Announcement.id==Notification.source_id))
+        .outerjoin(Meeting,(Notification.source_type=="meeting")&(Meeting.id==Notification.source_id))
+        .outerjoin(HomeMission,(Notification.source_type=="mission")&(HomeMission.id==Notification.source_id))
+        .outerjoin(StudentBadge,(Notification.source_type=="badge")&(StudentBadge.id==Notification.source_id))
+        .outerjoin(BadgeDefinition,BadgeDefinition.id==StudentBadge.badge_id)
+        .outerjoin(StudentEnrollment,StudentEnrollment.id==StudentBadge.enrollment_id)
+        .outerjoin(Student,Student.id==StudentEnrollment.student_id)
+        .where(Notification.parent_id==pid)
+        .order_by(Notification.created_at.desc())
+    ).all()
     result=[]
-    for n,a,m in rows:
-        source=a or m
-        if source is None: continue
-        result.append({"id":n.id,"source_type":n.source_type,"source_id":n.source_id,"is_read":n.is_read,"created_at":n.created_at,
-            "title":source.title,"body":source.body if a else source.details,"scheduled_at":m.scheduled_at if m else None,"status":m.status if m else None})
+    for n,a,m,hm,sb,bd,st in rows:
+        if n.source_type=="announcement" and a is not None:
+            result.append({"id":n.id,"source_type":n.source_type,"source_id":n.source_id,"is_read":n.is_read,"created_at":n.created_at,
+                "title":a.title,"body":a.body,"scheduled_at":None,"status":None})
+        elif n.source_type=="meeting" and m is not None:
+            result.append({"id":n.id,"source_type":n.source_type,"source_id":n.source_id,"is_read":n.is_read,"created_at":n.created_at,
+                "title":m.title,"body":m.details,"scheduled_at":m.scheduled_at,"status":m.status})
+        elif n.source_type=="mission" and hm is not None:
+            result.append({"id":n.id,"source_type":n.source_type,"source_id":n.source_id,"is_read":n.is_read,"created_at":n.created_at,
+                "title":hm.title,"body":"New home mission from your teacher","scheduled_at":None,"status":hm.status})
+        elif n.source_type=="badge" and sb is not None and bd is not None:
+            child_name=st.full_name if st else "Your child"
+            result.append({"id":n.id,"source_type":n.source_type,"source_id":n.source_id,"is_read":n.is_read,"created_at":n.created_at,
+                "title":f"{child_name} earned {bd.name} {bd.icon}","body":bd.description,"scheduled_at":None,"status":None})
     return result
 
 

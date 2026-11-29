@@ -1,11 +1,17 @@
 import { mountPortal, showProfile as showMyProfile, table } from '../shared/portal.js';
 import { dateLabel, escapeHtml as esc } from '../shared/api.js';
 import { downloadFile } from '../shared/features.js';
+import { showParentRewards } from '../shared/rewards.js';
+import { gardenSvg, showParentGarden } from '../shared/garden.js';
+import { showParentMissions } from '../shared/missions.js';
 
 let portal;
 const menu = [
   ['dashboard', 'Dashboard', showDashboard],
   ['children', 'My children', showChildren],
+  ['rewards', 'Rewards & Badges', () => showParentRewards(portal, getFamilyData)],
+  ['garden', 'Growth Garden', () => showParentGarden(portal, getFamilyData)],
+  ['missions', 'Missions', () => showParentMissions(portal)],
   ['attendance', 'Attendance', showAttendance],
   ['reports', 'Activity reports', showParentReports],
   ['curriculum', 'Curriculum', showParentCurriculum],
@@ -78,11 +84,44 @@ async function showDashboard() {
     request('/notifications').catch(() => []),
   ]);
 
-  const activeChildren = data.students.filter(s => s.is_active).length;
+  const activeStudents = data.students.filter(s => s.is_active);
+  const summaries = await Promise.all(
+    activeStudents.map(s => request(`/rewards/students/${s.id}/summary`).catch(() => null))
+  );
+  const validSummaries = summaries.filter(Boolean);
+  const activeChildren = activeStudents.length;
   const presentDays = attendance.filter(r => r.status === 'present').length;
   const unreadItems = notifications.filter(n => !n.is_read);
   const recentAttendance = attendance.slice(0, 5);
   const todayText = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const rewardsCardsHtml = validSummaries.length ? `
+    <section class="panel">
+      <div class="p-section-head">
+        <h2>🌱 Stars &amp; Growth Garden</h2>
+        <button class="p-link-btn" type="button" data-go="garden">Open garden</button>
+      </div>
+      <div class="rw-grid">
+        ${validSummaries.map(sum => `
+          <article class="rw-dash-card">
+            <div style="text-align:center">
+              ${gardenSvg(sum.garden.theme, sum.garden.stage, true)}
+              <small class="muted">${esc(sum.garden.stage_name)}</small>
+            </div>
+            <div>
+              <strong>${esc(sum.student_name)}</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
+                <span class="rw-pill">⭐ ${sum.total_this_month} this month</span>
+                <span class="rw-pill green">🔥 ${sum.attendance_streak}-day streak</span>
+                <span class="rw-pill blue">🎯 ${sum.open_missions_count} open missions</span>
+              </div>
+              <div class="muted"><small>${sum.latest_badge ? `Latest badge: ${sum.latest_badge.icon} ${esc(sum.latest_badge.name)}` : 'No badges earned yet'}</small></div>
+            </div>
+          </article>
+        `).join('')}
+      </div>
+    </section>
+  ` : '';
 
   view.innerHTML = `
     <section class="p-hero">
@@ -124,6 +163,8 @@ async function showDashboard() {
         </div>
       </article>
     </div>
+
+    ${rewardsCardsHtml}
 
     <div class="p-dash-grid">
       <section class="panel">

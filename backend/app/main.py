@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from backend.app.api import academics, attendance, auth, features, profiles, staff, students
+from backend.app.api import academics, attendance, auth, features, missions, profiles, rewards, staff, students
 from backend.database.database import engine
 
 app = FastAPI(title="Preschool Connect API", version="2.0.0")
@@ -29,7 +29,7 @@ async def prevent_frontend_cache(request, call_next):
     return response
 
 
-for route in (auth.router, profiles.router, staff.router, students.router, academics.router, attendance.router, features.router):
+for route in (auth.router, profiles.router, staff.router, students.router, academics.router, attendance.router, features.router, rewards.router, missions.router):
     app.include_router(route, prefix="/api/v1")
 
 

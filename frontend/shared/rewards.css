@@ -1,0 +1,320 @@
+/* Shared styles for Stars & Badges, Growth Garden, and Home-Learning Missions */
+
+.rw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.rw-card {
+  background: var(--surface, #fff);
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rw-card.selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.rw-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rw-child-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.rw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.rw-pill.green {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.rw-pill.blue {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.rw-pill.amber {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.rw-pill.muted {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.rw-btn {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.rw-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.rw-cat-btn {
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border, #cbd5e1);
+  background: #fff;
+  color: #0f172a;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rw-cat-btn.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.rw-points-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.rw-pt-btn {
+  min-height: 48px;
+  min-width: 72px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border, #cbd5e1);
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rw-pt-btn.active {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.rw-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.rw-badge-card {
+  border-radius: 16px;
+  padding: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rw-badge-card.earned {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+}
+
+.rw-badge-card.locked {
+  background: #f8fafc;
+  color: #64748b;
+  opacity: 0.85;
+}
+
+.rw-badge-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.rw-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.rw-progress-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 999px;
+}
+
+/* Growth Garden */
+.gg-hero {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+@media (max-width: 700px) {
+  .gg-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gg-stage-box {
+  background: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 100%);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #bae6fd;
+  position: relative;
+  overflow: hidden;
+}
+
+.gg-svg {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  display: block;
+}
+
+.gg-svg.mini {
+  max-width: 96px;
+}
+
+.gg-sway {
+  transform-origin: 50% 88%;
+  animation: gg-sway 4s ease-in-out infinite;
+}
+
+.gg-twinkle {
+  animation: gg-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes gg-sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+@keyframes gg-twinkle {
+  0%, 100% { opacity: 0.5; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+.gg-celebrate {
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gg-theme-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gg-theme-btn {
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gg-theme-btn.active {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Parent dashboard summary card */
+.rw-dash-card {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 16px;
+  background: #fff;
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+@media (max-width: 480px) {
+  .rw-dash-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rw-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+
+.rw-sheet {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-sway,
+  .gg-twinkle {
+    animation: none;
+  }
+}
