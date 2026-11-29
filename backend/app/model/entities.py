@@ -2,7 +2,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint,
-                        Index, Integer, String, Text, UniqueConstraint, text)
+                        Index, Integer, SmallInteger, String, Text, UniqueConstraint, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -259,12 +259,119 @@ class Meeting(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
-    __table_args__ = (UniqueConstraint("parent_id", "source_type", "source_id"), CheckConstraint("source_type IN ('announcement', 'meeting')"))
+    __table_args__ = (UniqueConstraint("parent_id", "source_type", "source_id"),
+                      CheckConstraint("source_type IN ('announcement', 'meeting', 'mission', 'badge')"))
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     parent_id: Mapped[int] = mapped_column(ForeignKey("parents.id", ondelete="CASCADE"), nullable=False)
     source_type: Mapped[str] = mapped_column(String(20), nullable=False)
     source_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+
+
+class HomeMission(Base):
+    __tablename__ = "home_missions"
+    __table_args__ = (
+        CheckConstraint("star_reward BETWEEN 1 AND 3"),
+        CheckConstraint("status IN ('active', 'closed')"),
+        CheckConstraint("due_date >= start_date"),
+        ForeignKeyConstraint(["section_id", "academic_year_id"], ["sections.id", "sections.academic_year_id"], ondelete="RESTRICT"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    section_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    academic_year_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    instructions: Mapped[str] = mapped_column(Text, nullable=False)
+    star_reward: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("2"))
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    requires_review: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'active'"))
+    created_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+
+
+class MissionSubmission(Base):
+    __tablename__ = "mission_submissions"
+    __table_args__ = (
+        UniqueConstraint("mission_id", "enrollment_id"),
+        CheckConstraint("status IN ('done', 'approved', 'redo')"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    mission_id: Mapped[int] = mapped_column(ForeignKey("home_missions.id", ondelete="CASCADE"), nullable=False)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("student_enrollments.id", ondelete="RESTRICT"), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'done'"))
+    parent_note: Mapped[str | None] = mapped_column(String(500))
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+    reviewed_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    teacher_feedback: Mapped[str | None] = mapped_column(String(255))
+
+
+class StarEvent(Base):
+    __tablename__ = "star_events"
+    __table_args__ = (
+        CheckConstraint("category IN ('kindness','sharing','listening','tidy_up','effort','teamwork','good_behavior','home_mission')"),
+        CheckConstraint("points BETWEEN 1 AND 3"),
+        CheckConstraint("source IN ('teacher', 'mission')"),
+        CheckConstraint("(voided_at IS NULL) = (voided_by_user_id IS NULL)"),
+        ForeignKeyConstraint(["enrollment_id", "academic_year_id"], ["student_enrollments.id", "student_enrollments.academic_year_id"], ondelete="RESTRICT"),
+        ForeignKeyConstraint(["section_id", "academic_year_id"], ["sections.id", "sections.academic_year_id"], ondelete="RESTRICT"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    enrollment_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    academic_year_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    section_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    category: Mapped[str] = mapped_column(String(30), nullable=False)
+    points: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
+    note: Mapped[str | None] = mapped_column(String(255))
+    awarded_on: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
+    source: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'teacher'"))
+    mission_submission_id: Mapped[int | None] = mapped_column(ForeignKey("mission_submissions.id", ondelete="SET NULL"), unique=True)
+    awarded_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    voided_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    void_reason: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+
+
+class BadgeDefinition(Base):
+    __tablename__ = "badge_definitions"
+    __table_args__ = (
+        CheckConstraint("rule_type IN ('total_stars','category_stars','attendance_streak','ontime_streak','missions_approved','garden_full')"),
+        CheckConstraint("threshold > 0"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    description: Mapped[str] = mapped_column(String(255), nullable=False)
+    icon: Mapped[str] = mapped_column(String(16), nullable=False)
+    rule_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    threshold: Mapped[int] = mapped_column(Integer, nullable=False)
+    category: Mapped[str | None] = mapped_column(String(30))
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+class StudentBadge(Base):
+    __tablename__ = "student_badges"
+    __table_args__ = (
+        UniqueConstraint("enrollment_id", "badge_id"),
+        ForeignKeyConstraint(["enrollment_id", "academic_year_id"], ["student_enrollments.id", "student_enrollments.academic_year_id"], ondelete="RESTRICT"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    enrollment_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    academic_year_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    badge_id: Mapped[int] = mapped_column(ForeignKey("badge_definitions.id", ondelete="RESTRICT"), nullable=False)
+    earned_on: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
+
+
+class StudentGarden(Base):
+    __tablename__ = "student_garden"
+    __table_args__ = (CheckConstraint("theme IN ('flower', 'tree', 'rocket')"),)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), primary_key=True)
+    theme: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'flower'"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))
 
 
