@@ -423,7 +423,10 @@ async function showParentNotifications() {
     <section class="panel">
       <div class="p-section-head">
         <h2>Notifications &amp; messages</h2>
-        <span class="muted">${unreadCount} unread</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="muted">${unreadCount} unread</span>
+          ${unreadCount > 0 ? '<button type="button" class="button secondary" id="mark-all-read-btn">Mark all as read</button>' : ''}
+        </div>
       </div>
       ${items.length ? items.map(n => `
         <article class="notice-card ${n.is_read ? '' : 'unread'}">
@@ -438,6 +441,20 @@ async function showParentNotifications() {
       `).join('') : '<div class="empty-state"><div class="empty-icon">🔔</div><h3>All caught up</h3><p class="muted">You have no notifications right now.</p></div>'}
     </section>
   `;
+
+  const markAllBtn = view.querySelector('#mark-all-read-btn');
+  if (markAllBtn) {
+    markAllBtn.addEventListener('click', async () => {
+      try {
+        await request('/notifications/read-all', { method: 'PUT' });
+        showToast('All notifications marked as read.');
+        await refreshUnreadBadge();
+        await showParentNotifications();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
 
   view.querySelectorAll('.mark-read').forEach(btn => {
     btn.addEventListener('click', async () => {

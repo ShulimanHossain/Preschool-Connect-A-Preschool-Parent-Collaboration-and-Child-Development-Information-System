@@ -288,6 +288,18 @@ def list_notifications(user:CurrentUser,db:Db):
     return result
 
 
+@router.put("/notifications/read-all")
+def mark_all_notifications_read(user: CurrentUser, db: Db):
+    if user.role != "parent":
+        raise HTTPException(403, "Notifications are available to parents")
+    pid = parent_id(db, user)
+    rows = db.scalars(select(Notification).where(Notification.parent_id == pid, Notification.is_read.is_(False))).all()
+    for row in rows:
+        row.is_read = True
+    db.commit()
+    return {"updated": len(rows)}
+
+
 @router.put("/notifications/{notification_id}/read")
 def mark_notification_read(notification_id:int,user:CurrentUser,db:Db):
     if user.role!="parent": raise HTTPException(403,"Notifications are available to parents")
