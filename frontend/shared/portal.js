@@ -7,6 +7,7 @@ const DEFAULT_ICONS = {
   accounts: '👥',
   students: '🎓',
   academics: '🏛️',
+  section_details: '🏫',
   enrollments: '📝',
   attendance: '📅',
   curriculum: '📚',
@@ -113,7 +114,39 @@ export function table(headers, rows) {
 export async function showProfile(portal) {
   const { view, me, request, showToast } = portal;
   const profile = me.profile;
-  view.innerHTML = `<section class="panel"><h2>My profile</h2><form id="profile-form" class="form-grid"><label>Full name<input name="full_name" required maxlength="150" value="${escapeHtml(profile?.full_name || '')}"></label><label>Phone<input name="phone" maxlength="30" value="${escapeHtml(profile?.phone || '')}"></label><p class="muted">Login email: ${escapeHtml(me.user.email)} · Account ID: ${escapeHtml(me.user.user_code)}</p><button class="button primary">Save profile</button></form></section>`;
+  view.innerHTML = `
+    <section class="panel">
+      <h2>My profile</h2>
+      <form id="profile-form" class="form-grid">
+        <label>Full name<input name="full_name" required maxlength="150" value="${escapeHtml(profile?.full_name || '')}"></label>
+        <label>Phone<input name="phone" maxlength="30" value="${escapeHtml(profile?.phone || '')}"></label>
+        <p class="muted">Login email: ${escapeHtml(me.user.email)} · Account ID: ${escapeHtml(me.user.user_code)}</p>
+        <button class="button primary">Save profile</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="p-section-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:0">
+        <div>
+          <h2 style="margin:0 0 4px">Password &amp; security</h2>
+          <p class="muted" style="margin:0">Keep your account secure by updating your password.</p>
+        </div>
+        <button class="button secondary" type="button" id="toggle-password-btn">Change password</button>
+      </div>
+      <form id="change-password-form" class="form-grid" hidden style="margin-top:18px">
+        <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
+        <label>New password<input name="new_password" type="password" autocomplete="new-password" required></label>
+        <label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" required></label>
+        <button class="button primary" type="submit">Update password</button>
+      </form>
+    </section>
+  `;
+  const passwordForm = view.querySelector('#change-password-form');
+  const togglePasswordBtn = view.querySelector('#toggle-password-btn');
+  togglePasswordBtn.addEventListener('click', () => {
+    passwordForm.hidden = !passwordForm.hidden;
+    togglePasswordBtn.textContent = passwordForm.hidden ? 'Change password' : 'Cancel';
+    if (passwordForm.hidden) passwordForm.reset();
+  });
   view.querySelector('#profile-form').addEventListener('submit', async event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -122,6 +155,29 @@ export async function showProfile(portal) {
     try {
       me.profile = await request('/profiles/me', { method: 'PUT', body: JSON.stringify(data) });
       showToast('Profile updated.');
+    } catch (error) { showToast(error.message, true); }
+  });
+  view.querySelector('#change-password-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    if (values.new_password !== values.confirm_password) {
+      showToast('New passwords do not match.', true);
+      return;
+    }
+    if (values.current_password === values.new_password) {
+      showToast('New password must be different from current password.', true);
+      return;
+    }
+    try {
+      await request('/auth/password', {
+        method: 'PUT',
+        body: JSON.stringify({ current_password: values.current_password, new_password: values.new_password }),
+      });
+      showToast('Password updated successfully.');
+      form.reset();
+      form.hidden = true;
+      togglePasswordBtn.textContent = 'Change password';
     } catch (error) { showToast(error.message, true); }
   });
 }

@@ -85,6 +85,29 @@ class AccountCreate(BaseModel):
         return value
 
 
+class AdminAccountCreate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=150)
+    email: str = Field(min_length=3, max_length=255)
+    phone: str = Field(min_length=1, max_length=30)
+    designation: str = Field(min_length=1, max_length=100)
+
+    @field_validator("full_name", "phone", "designation")
+    @classmethod
+    def require_non_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field is required")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+            raise ValueError("A valid email address is required")
+        return value
+
+
 class AccountUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=150)
     email: str | None = Field(default=None, min_length=3, max_length=255)
@@ -218,6 +241,16 @@ class CompleteEnrollmentInput(BaseModel):
     section_id: int = Field(gt=0)
     enrollment_date: date
     status: Literal["active", "completed", "withdrawn"] = "active"
+
+
+class PublicEnrollmentInput(BaseModel):
+    student_id: int | None = Field(default=None, gt=0)
+    student: EnrollmentStudentInput | None = None
+    parent_id: int | None = Field(default=None, gt=0)
+    parent: EnrollmentParentInput | None = None
+    academic_year_id: int = Field(gt=0)
+    class_id: int = Field(gt=0)
+    enrollment_date: date
 
 
 class EnrollmentRead(ORM):

@@ -13,6 +13,7 @@ app = FastAPI(title="Preschool Connect API", version="2.0.0")
 HOME_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "index.html"
 LOGIN_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "signin.html"
 PORTAL_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "portal.html"
+REGISTER_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "HomePage" / "register.html"
 
 
 @app.middleware("http")
@@ -40,6 +41,11 @@ def portal_select():
 @app.get("/signin", include_in_schema=False)
 def signin():
     return FileResponse(LOGIN_PAGE, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+
+
+@app.get("/register", include_in_schema=False)
+def register():
+    return FileResponse(REGISTER_PAGE, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
 
 @app.get("/health", tags=["health"])

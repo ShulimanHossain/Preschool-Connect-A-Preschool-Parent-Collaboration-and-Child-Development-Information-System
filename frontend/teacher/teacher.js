@@ -6,8 +6,8 @@ import { showAttendancePortal } from '../shared/attendance.js';
 let portal;
 const menu = [['overview', 'Overview', showOverview], ['sections', 'My section', showSections], ['attendance', 'Attendance', () => showAttendancePortal(portal)], ['reports', 'Activity reports', () => showReports(portal, true)], ['curriculum', 'Curriculum', () => showCurriculum(portal)], ['announcements', 'Announcements', () => showAnnouncements(portal)], ['profile', 'My profile', () => showMyProfile(portal)]];
 portal = await mountPortal('teacher', 'Teacher', menu);
-portal.activate('overview');
 const { view, request, showToast } = portal;
+await portal.activate('overview');
 
 async function showOverview() {
   const [sections, students] = await Promise.all([request('/sections'), request('/students')]);

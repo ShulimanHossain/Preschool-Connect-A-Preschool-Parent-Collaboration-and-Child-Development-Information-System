@@ -9,7 +9,8 @@ from backend.app.model import (AcademicYear, Class, EnrollmentSectionHistory, Pa
                                StudentEnrollment, Teacher, TeacherAssignment, User)
 from backend.app.schemas.api import (AcademicYearInput, AcademicYearRead, AssignmentInput, AssignmentRead,
                                      ClassInput, ClassRead, CompleteEnrollmentInput, EnrollmentHistoryRead,
-                                     EnrollmentInput, EnrollmentRead, SectionInput, SectionMove, SectionRead)
+                                     EnrollmentInput, EnrollmentRead, PublicEnrollmentInput, SectionInput, SectionMove,
+                                     SectionRead)
 from backend.app.security import hash_password
 from backend.app.service.accounts import create_student_user, make_user_code, temporary_password
 
@@ -89,19 +90,86 @@ def list_sections(user: CurrentUser, db: Db, academic_year_id: int | None = None
 def create_section(data: SectionInput, user: AdminUser, db: Db):
     klass = db.get(Class, data.class_id)
     if klass is None or klass.academic_year_id != data.academic_year_id: raise HTTPException(422, "Class must belong to the selected academic year")
-    if data.teacher_id is None: raise HTTPException(422, "A section must have a dedicated teacher")
-    teacher = db.get(Teacher, data.teacher_id)
-    if teacher is None or not db.get(User, teacher.user_id).is_active: raise HTTPException(404, "Active teacher not found")
-    active_assignment = db.scalar(select(TeacherAssignment.id).where(TeacherAssignment.teacher_id == teacher.id, TeacherAssignment.ended_at.is_(None)))
-    if active_assignment: raise HTTPException(409, "Teacher already has an active section assignment")
+    teacher = None
+    if data.teacher_id is not None:
+        teacher = db.get(Teacher, data.teacher_id)
+        if teacher is None or not db.get(User, teacher.user_id).is_active: raise HTTPException(404, "Active teacher not found")
+        active_assignment = db.scalar(select(TeacherAssignment.id).where(TeacherAssignment.teacher_id == teacher.id, TeacherAssignment.ended_at.is_(None)))
+        if active_assignment: raise HTTPException(409, "Teacher already has an active section assignment")
     row = Section(**data.model_dump(exclude={"teacher_id"})); db.add(row)
     try:
         db.flush()
-        db.add(TeacherAssignment(teacher_id=teacher.id, section_id=row.id, assigned_by_user_id=user.id))
+        if teacher is not None:
+            db.add(TeacherAssignment(teacher_id=teacher.id, section_id=row.id, assigned_by_user_id=user.id))
         db.commit()
     except IntegrityError as exc:
         db.rollback(); raise HTTPException(409, "Section or teacher assignment conflicts with existing data") from exc
     db.refresh(row); return row
+
+
+@router.get("/sections/{section_id}/details")
+def section_details(section_id: int, user: AdminUser, db: Db):
+    section = db.get(Section, section_id)
+    if section is None:
+        raise HTTPException(404, "Section not found")
+    klass = db.get(Class, section.class_id)
+    year = db.get(AcademicYear, section.academic_year_id)
+
+    active_assignment = db.scalar(
+        select(TeacherAssignment).where(TeacherAssignment.section_id == section_id, TeacherAssignment.ended_at.is_(None))
+    )
+    assigned_teacher = None
+    if active_assignment is not None:
+        teacher = db.get(Teacher, active_assignment.teacher_id)
+        teacher_user = db.get(User, teacher.user_id) if teacher else None
+        if teacher and teacher_user:
+            assigned_teacher = {
+                "id": teacher.id,
+                "user_id": teacher.user_id,
+                "user_code": teacher_user.user_code,
+                "full_name": teacher.full_name,
+                "phone": teacher.phone,
+                "email": teacher_user.email,
+            }
+
+    from sqlalchemy.orm import aliased
+    StudentUser = aliased(User)
+    ParentUser = aliased(User)
+    rows = db.execute(
+        select(StudentEnrollment, Student, StudentUser, Parent, ParentUser)
+        .join(Student, Student.id == StudentEnrollment.student_id)
+        .outerjoin(StudentUser, StudentUser.id == Student.user_id)
+        .join(Parent, Parent.id == Student.parent_id)
+        .join(ParentUser, ParentUser.id == Parent.user_id)
+        .where(StudentEnrollment.section_id == section_id, StudentEnrollment.status == "active")
+        .order_by(Student.full_name)
+    ).all()
+
+    students = [
+        {
+            "id": student.id,
+            "user_id": student.user_id,
+            "student_user_code": student_user.user_code if student_user else None,
+            "full_name": student.full_name,
+            "date_of_birth": student.date_of_birth,
+            "admission_date": student.admission_date,
+            "parent_name": parent.full_name,
+            "parent_user_code": parent_user.user_code,
+            "parent_phone": parent.phone,
+            "enrollment_id": enrollment.id,
+            "enrollment_date": enrollment.enrollment_date,
+        }
+        for enrollment, student, student_user, parent, parent_user in rows
+    ]
+
+    return {
+        "section": SectionRead.model_validate(section),
+        "class_name": klass.class_name if klass else "",
+        "year_name": year.year_name if year else "",
+        "total_students": len(students),
+        "assigned_teacher": assigned_teacher,
+        "students": students,
+    }
 
 
 @router.put("/sections/{section_id}", response_model=SectionRead)
@@ -112,11 +180,14 @@ def update_section(section_id: int, data: SectionInput, user: AdminUser, db: Db)
     if klass is None or klass.academic_year_id != data.academic_year_id: raise HTTPException(422, "Class must belong to the selected academic year")
     enrolled = db.scalar(select(func.count()).select_from(StudentEnrollment).where(StudentEnrollment.section_id == row.id, StudentEnrollment.status == "active")) or 0
     if data.capacity < enrolled: raise HTTPException(409, "Capacity cannot be lower than current active enrollment")
+    current = db.scalar(select(TeacherAssignment).where(TeacherAssignment.section_id == section_id, TeacherAssignment.ended_at.is_(None)))
     if data.teacher_id is not None:
-        current = db.scalar(select(TeacherAssignment).where(TeacherAssignment.section_id == section_id, TeacherAssignment.ended_at.is_(None)))
         if current is None or current.teacher_id != data.teacher_id:
             assign_teacher(section_id, AssignmentInput(teacher_id=data.teacher_id), user, db)
             row = db.get(Section, section_id)
+    elif current is not None:
+        current.ended_at = datetime.now(timezone.utc)
+        current.ended_by_user_id = user.id
     for key, value in data.model_dump(exclude={"teacher_id"}).items(): setattr(row, key, value)
     row.updated_at = datetime.now(timezone.utc)
     commit_or_conflict(db, "Section update conflicts with existing records")
@@ -161,12 +232,7 @@ def create_enrollment(data: EnrollmentInput, user: AdminUser, db: Db):
     db.refresh(row); return row
 
 
-@router.post("/enrollments/complete", status_code=201)
-def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, db: Db):
-    section = ensure_capacity(db, data.section_id)
-    if section.academic_year_id != data.academic_year_id:
-        raise HTTPException(422, "Section does not belong to selected academic year")
-
+def _run_complete_enrollment(db: Db, data, section: Section, changed_by_user_id: int | None, status_value: str = "active"):
     parent_created = False
     temp_password = None
     try:
@@ -225,9 +291,9 @@ def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, d
         enrollment = StudentEnrollment(
             student_id=student.id,
             academic_year_id=data.academic_year_id,
-            section_id=data.section_id,
+            section_id=section.id,
             enrollment_date=data.enrollment_date,
-            status=data.status,
+            status=status_value,
         )
         db.add(enrollment)
         db.flush()
@@ -236,7 +302,7 @@ def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, d
             academic_year_id=enrollment.academic_year_id,
             from_section_id=None,
             to_section_id=enrollment.section_id,
-            changed_by_user_id=user.id,
+            changed_by_user_id=changed_by_user_id,
             change_reason="Initial enrollment",
         ))
         db.commit()
@@ -251,6 +317,8 @@ def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, d
     db.refresh(student)
     db.refresh(parent)
     db.refresh(account)
+    klass = db.get(Class, section.class_id)
+    year = db.get(AcademicYear, section.academic_year_id)
     return {
         "enrollment": EnrollmentRead.model_validate(enrollment),
         "student_id": student.id,
@@ -267,7 +335,117 @@ def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, d
         "user_code": account.user_code,
         "email": account.email,
         "temporary_password": temp_password,
+        "section_name": section.section_name,
+        "class_name": klass.class_name if klass else "",
+        "year_name": year.year_name if year else "",
     }
+
+
+@router.post("/enrollments/complete", status_code=201)
+def create_complete_enrollment(data: CompleteEnrollmentInput, user: AdminUser, db: Db):
+    section = ensure_capacity(db, data.section_id)
+    if section.academic_year_id != data.academic_year_id:
+        raise HTTPException(422, "Section does not belong to selected academic year")
+    return _run_complete_enrollment(db, data, section, user.id, data.status)
+
+
+@router.get("/public/enrollment-options")
+def public_enrollment_options(db: Db):
+    years = db.scalars(
+        select(AcademicYear).where(AcademicYear.status.in_(["active", "upcoming"])).order_by(AcademicYear.start_date.desc())
+    ).all()
+    classes = db.scalars(
+        select(Class).where(Class.is_active.is_(True)).order_by(Class.academic_year_id, Class.class_name)
+    ).all()
+    return {
+        "years": [AcademicYearRead.model_validate(y) for y in years],
+        "classes": [ClassRead.model_validate(c) for c in classes],
+    }
+
+
+@router.get("/public/parents/lookup")
+def public_lookup_parent(db: Db, q: str = Query(min_length=1)):
+    from sqlalchemy import or_
+    term = q.strip()
+    row = db.execute(
+        select(Parent, User).join(User, User.id == Parent.user_id).where(
+            User.role == "parent",
+            User.is_active.is_(True),
+            or_(User.user_code == term.upper(), func.lower(User.email) == term.lower()),
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(404, "Parent not found")
+    parent, account = row
+    return {
+        "id": parent.id,
+        "user_code": account.user_code,
+        "full_name": parent.full_name,
+        "email": account.email,
+        "phone": parent.phone,
+    }
+
+
+@router.get("/public/students/lookup")
+def public_lookup_student(db: Db, q: str = Query(min_length=1)):
+    from sqlalchemy.orm import aliased
+    term = q.strip().upper()
+    StudentUser = aliased(User)
+    ParentUser = aliased(User)
+    row = db.execute(
+        select(Student, StudentUser, Parent, ParentUser)
+        .join(StudentUser, StudentUser.id == Student.user_id)
+        .join(Parent, Parent.id == Student.parent_id)
+        .join(ParentUser, ParentUser.id == Parent.user_id)
+        .where(StudentUser.user_code == term)
+    ).first()
+    if row is None:
+        raise HTTPException(404, "Student not found")
+    student, student_user, parent, parent_user = row
+    return {
+        "id": student.id,
+        "student_user_code": student_user.user_code,
+        "full_name": student.full_name,
+        "date_of_birth": student.date_of_birth,
+        "admission_date": student.admission_date,
+        "parent_id": parent.id,
+        "parent_user_code": parent_user.user_code,
+        "parent_name": parent.full_name,
+        "parent_email": parent_user.email,
+        "parent_phone": parent.phone,
+    }
+
+
+@router.post("/public/enrollments/register", status_code=201)
+def public_register_enrollment(data: PublicEnrollmentInput, db: Db):
+    klass = db.get(Class, data.class_id)
+    if klass is None or klass.academic_year_id != data.academic_year_id or not klass.is_active:
+        raise HTTPException(422, "Selected class is not available in this academic year")
+    sections = db.scalars(
+        select(Section)
+        .where(Section.academic_year_id == data.academic_year_id, Section.class_id == data.class_id)
+        .order_by(Section.id.asc(), Section.section_name.asc())
+        .with_for_update()
+    ).all()
+    if not sections:
+        raise HTTPException(409, "No sections are configured for this class yet")
+
+    chosen_section = None
+    for sec in sections:
+        count = db.scalar(
+            select(func.count()).select_from(StudentEnrollment).where(
+                StudentEnrollment.section_id == sec.id,
+                StudentEnrollment.status == "active",
+            )
+        ) or 0
+        if count < sec.capacity:
+            chosen_section = sec
+            break
+
+    if chosen_section is None:
+        raise HTTPException(409, "All sections in this class are currently full")
+
+    return _run_complete_enrollment(db, data, chosen_section, changed_by_user_id=None, status_value="active")
 
 
 @router.post("/enrollments/{enrollment_id}/move", response_model=EnrollmentRead)

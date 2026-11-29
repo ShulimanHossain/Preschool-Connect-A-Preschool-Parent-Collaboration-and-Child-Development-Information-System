@@ -6,11 +6,11 @@ import { showAttendancePortal } from '../shared/attendance.js';
 let portal;
 const nav = [
   ['overview', 'Overview', showOverview], ['accounts', 'User accounts', showAccounts], ['students', 'Students', showStudents],
-  ['academics', 'Academic structure', showAcademics], ['enrollments', 'Enrollments', showEnrollments], ['attendance', 'Attendance', () => showAttendancePortal(portal)], ['curriculum', 'Curriculum', () => showCurriculum(portal, true)], ['announcements', 'Announcements', () => showAnnouncements(portal, true)], ['meetings', 'Meetings', () => showMeetings(portal)], ['profile', 'My profile', () => showMyProfile(portal)],
+  ['academics', 'Academic structure', showAcademics], ['section_details', 'Section details', showSectionDetails], ['enrollments', 'Enrollments', showEnrollments], ['attendance', 'Attendance', () => showAttendancePortal(portal)], ['curriculum', 'Curriculum', () => showCurriculum(portal, true)], ['announcements', 'Announcements', () => showAnnouncements(portal, true)], ['meetings', 'Meetings', () => showMeetings(portal)], ['profile', 'My profile', () => showMyProfile(portal)],
 ];
 portal = await mountPortal('admin', 'Admin', nav);
-portal.activate('overview');
 const { view, request, showToast } = portal;
+await portal.activate('overview');
 
 async function showOverview() {
   const [users, students, years, enrollments] = await Promise.all([request('/accounts'), request('/students?include_inactive=true'), request('/academic-years'), request('/enrollments')]);
@@ -69,7 +69,25 @@ async function showAccounts() {
     }));
   };
 
-  view.innerHTML = `<section class="panel"><h2>Create teacher account</h2><p class="muted">Create a teacher account and generate a 4-digit one-time login key.</p><form id="account-create" class="form-grid"><label>Full name<input name="full_name" required maxlength="150"></label><label>Email<input name="email" type="email" required maxlength="255"></label><label>Phone<input name="phone" maxlength="30"></label><label>Hire date<input name="hire_date" type="date"></label><button class="button primary">Create teacher</button></form><p id="account-result" class="message" aria-live="polite"></p></section><section class="panel"><h2>See user</h2><p class="muted">Search by User ID (e.g. TCH_01 or PAR_01) or email to view and manage an account.</p><form id="account-search-form" class="toolbar"><input id="account-search-input" placeholder="User ID or email" style="min-width:260px" required><button class="button primary" type="submit">See user</button></form><div id="accounts-table"><p class="muted">Enter a User ID or email above to view user accounts.</p></div></section>`;
+  view.innerHTML = `<section class="panel"><h2>Create user account</h2><p class="muted">Create a teacher or admin account and generate a 4-digit one-time login key. All required fields must be filled in.</p><form id="account-create" class="form-grid"><label>Role<select name="role" id="account-role-select"><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label><label>Full name<input name="full_name" required maxlength="150"></label><label>Email<input name="email" type="email" required maxlength="255"></label><label>Phone<input name="phone" id="account-phone" maxlength="30"></label><label id="teacher-hire-wrap">Hire date<input name="hire_date" type="date"></label><label id="admin-designation-wrap" hidden>Designation<input name="designation" id="account-designation" maxlength="100" placeholder="e.g. Principal, Coordinator"></label><button class="button primary" id="account-create-btn">Create teacher</button></form><p id="account-result" class="message" aria-live="polite"></p></section><section class="panel"><h2>See user</h2><p class="muted">Search by User ID (e.g. TCH_01, ADM-01, or PAR_01) or email to view and manage an account.</p><form id="account-search-form" class="toolbar"><input id="account-search-input" placeholder="User ID or email" style="min-width:260px" required><button class="button primary" type="submit">See user</button></form><div id="accounts-table"><p class="muted">Enter a User ID or email above to view user accounts.</p></div></section>`;
+
+  const roleSelect = view.querySelector('#account-role-select');
+  const hireWrap = view.querySelector('#teacher-hire-wrap');
+  const designationWrap = view.querySelector('#admin-designation-wrap');
+  const phoneInput = view.querySelector('#account-phone');
+  const designationInput = view.querySelector('#account-designation');
+  const createBtn = view.querySelector('#account-create-btn');
+
+  const syncRoleFields = () => {
+    const isAdmin = roleSelect.value === 'admin';
+    hireWrap.hidden = isAdmin;
+    designationWrap.hidden = !isAdmin;
+    phoneInput.required = isAdmin;
+    designationInput.required = isAdmin;
+    createBtn.textContent = isAdmin ? 'Create admin' : 'Create teacher';
+  };
+  roleSelect.addEventListener('change', syncRoleFields);
+  syncRoleFields();
 
   view.querySelector('#account-search-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -81,12 +99,30 @@ async function showAccounts() {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    if (!values.hire_date) delete values.hire_date;
+    const role = values.role || 'teacher';
+    const fullName = (values.full_name || '').trim();
+    const email = (values.email || '').trim();
+    const phone = (values.phone || '').trim();
+    const designation = (values.designation || '').trim();
+
+    if (!fullName || !email || (role === 'admin' && (!phone || !designation))) {
+      showToast('Please fill in all required fields.', true);
+      return;
+    }
+
+    const payload = role === 'admin'
+      ? { full_name: fullName, email, phone, designation }
+      : { full_name: fullName, email, phone: phone || null, ...(values.hire_date ? { hire_date: values.hire_date } : {}) };
+
     try {
-      const created = await request('/accounts/teachers', { method: 'POST', body: JSON.stringify(values) });
-      view.querySelector('#account-result').textContent = `Teacher account created. User ID: ${created.user.user_code} · One-time key: ${created.temporary_password} · Login email: ${created.user.email}. Provide these credentials to the teacher now.`;
-      showToast('Teacher account created.');
+      const endpoint = role === 'admin' ? '/accounts/admins' : '/accounts/teachers';
+      const created = await request(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+      const label = role === 'admin' ? 'Admin' : 'Teacher';
+      view.querySelector('#account-result').textContent = `${label} account created. User ID: ${created.user.user_code} · One-time key: ${created.temporary_password} · Login email: ${created.user.email}. Provide these credentials to the user now.`;
+      showToast(`${label} account created.`);
       form.reset();
+      roleSelect.value = role;
+      syncRoleFields();
     } catch (error) { showToast(error.message, true); }
   });
 }
@@ -255,10 +291,171 @@ async function showAcademics() {
   const [years, classes, sections, teachers] = await Promise.all([request('/academic-years'), request('/classes'), request('/sections'), request('/accounts/teachers')]);
   view.innerHTML = `<section class="panel"><h2>Academic years</h2><form id="year-form" class="form-grid"><label>Name<input name="year_name" placeholder="2026–2027" required maxlength="20"></label><label>Starts<input name="start_date" type="date" required></label><label>Ends<input name="end_date" type="date" required></label><label>Status<select name="status"><option value="upcoming">Upcoming</option><option value="active">Active</option><option value="completed">Closed</option></select></label><button class="button primary">Save year</button></form>${table(['Year','Starts','Ends','Status'], years.map(x => [esc(x.year_name), dateLabel(x.start_date), dateLabel(x.end_date), esc(x.status)]))}</section>
   <section class="panel"><h2>Classes</h2><form id="class-form" class="form-grid"><label>Academic year<select name="academic_year_id" required>${years.map(x => `<option value="${x.id}">${esc(x.year_name)}</option>`).join('')}</select></label><label>Class name<input name="class_name" required maxlength="100"></label><label>Description<input name="description"></label><button class="button primary">Add class</button></form>${table(['Year ID','Class','Description'], classes.map(x => [x.academic_year_id, esc(x.class_name), esc(x.description || '')]))}</section>
-  <section class="panel"><h2>Sections and dedicated teachers</h2><form id="section-form" class="form-grid"><label>Class<select name="class_id" required>${classes.map(x => `<option value="${x.id}" data-year="${x.academic_year_id}">${esc(x.class_name)} (#${x.id})</option>`).join('')}</select></label><label>Section<input name="section_name" required maxlength="50"></label><label>Capacity<input name="capacity" type="number" min="1" value="15" required></label><label>Teacher<select name="teacher_id" required>${teachers.map(x => `<option value="${x.id}">${esc(x.full_name)}</option>`).join('')}</select></label><button class="button primary">Create section</button></form>${table(['Section','Class ID','Year ID','Capacity'], sections.map(x => [esc(x.section_name), x.class_id, x.academic_year_id, x.capacity]))}</section>`;
+  <section class="panel"><h2>Sections and dedicated teachers</h2><form id="section-form" class="form-grid"><label>Class<select name="class_id" required>${classes.map(x => `<option value="${x.id}" data-year="${x.academic_year_id}">${esc(x.class_name)} (#${x.id})</option>`).join('')}</select></label><label>Section<input name="section_name" required maxlength="50"></label><label>Capacity<input name="capacity" type="number" min="1" value="15" required></label><label>Teacher<select name="teacher_id"><option value="">None (assign later)</option>${teachers.map(x => `<option value="${x.id}">${esc(x.full_name)}</option>`).join('')}</select></label><button class="button primary">Create section</button></form>${table(['Section','Class ID','Year ID','Capacity'], sections.map(x => [esc(x.section_name), x.class_id, x.academic_year_id, x.capacity]))}</section>`;
   view.querySelector('#year-form').addEventListener('submit', async e => { e.preventDefault(); const data = Object.fromEntries(new FormData(e.currentTarget)); try { await request('/academic-years', { method: 'POST', body: JSON.stringify(data) }); showToast('Academic year created.'); await showAcademics(); } catch (error) { showToast(error.message, true); } });
   view.querySelector('#class-form').addEventListener('submit', async e => { e.preventDefault(); const data = Object.fromEntries(new FormData(e.currentTarget)); data.academic_year_id = Number(data.academic_year_id); data.description ||= null; try { await request('/classes', { method: 'POST', body: JSON.stringify(data) }); showToast('Class created.'); await showAcademics(); } catch (error) { showToast(error.message, true); } });
-  view.querySelector('#section-form').addEventListener('submit', async e => { e.preventDefault(); const data = Object.fromEntries(new FormData(e.currentTarget)); const chosen = e.currentTarget.elements.class_id.selectedOptions[0]; data.academic_year_id = Number(chosen.dataset.year); data.class_id = Number(data.class_id); data.teacher_id = Number(data.teacher_id); data.capacity = Number(data.capacity); try { await request('/sections', { method: 'POST', body: JSON.stringify(data) }); showToast('Section and teacher assignment created.'); await showAcademics(); } catch (error) { showToast(error.message, true); } });
+  view.querySelector('#section-form').addEventListener('submit', async e => { e.preventDefault(); const data = Object.fromEntries(new FormData(e.currentTarget)); const chosen = e.currentTarget.elements.class_id.selectedOptions[0]; data.academic_year_id = Number(chosen.dataset.year); data.class_id = Number(data.class_id); data.teacher_id = data.teacher_id ? Number(data.teacher_id) : null; data.capacity = Number(data.capacity); try { await request('/sections', { method: 'POST', body: JSON.stringify(data) }); showToast(data.teacher_id ? 'Section and teacher assignment created.' : 'Section created without a teacher.'); await showAcademics(); } catch (error) { showToast(error.message, true); } });
+}
+
+async function showSectionDetails() {
+  const [years, classes, sections, teachers] = await Promise.all([
+    request('/academic-years'),
+    request('/classes'),
+    request('/sections'),
+    request('/accounts/teachers'),
+  ]);
+
+  view.innerHTML = `
+    <section class="panel">
+      <h2>Select class &amp; section</h2>
+      <p class="muted" style="margin-bottom:14px">Choose a class and section to view capacity, student count, assigned teacher, and enrolled students.</p>
+      <div class="form-grid">
+        <label>Class
+          <select id="sd-class">
+            <option value="">Select a class</option>
+            ${classes.map(c => {
+              const yr = years.find(y => y.id === c.academic_year_id);
+              return `<option value="${c.id}">${esc(c.class_name)}${yr ? ` (${esc(yr.year_name)})` : ''}</option>`;
+            }).join('')}
+          </select>
+        </label>
+        <label>Section
+          <select id="sd-section" disabled>
+            <option value="">Select a section</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    <div id="sd-content"></div>
+  `;
+
+  const classSelect = view.querySelector('#sd-class');
+  const sectionSelect = view.querySelector('#sd-section');
+  const content = view.querySelector('#sd-content');
+
+  const fillSections = () => {
+    const classId = Number(classSelect.value);
+    content.innerHTML = '';
+    if (!classId) {
+      sectionSelect.innerHTML = '<option value="">Select a section</option>';
+      sectionSelect.disabled = true;
+      return;
+    }
+    const matching = sections.filter(s => s.class_id === classId);
+    sectionSelect.disabled = false;
+    sectionSelect.innerHTML = `<option value="">Select a section</option>${matching.map(s => `<option value="${s.id}">${esc(s.section_name)}</option>`).join('')}`;
+  };
+
+  const loadSectionDetails = async sectionId => {
+    if (!sectionId) {
+      content.innerHTML = '';
+      return;
+    }
+    try {
+      const details = await request(`/sections/${sectionId}/details`);
+      const s = details.section;
+      const teacher = details.assigned_teacher;
+      const availableSeats = Math.max(0, s.capacity - details.total_students);
+
+      content.innerHTML = `
+        <div class="p-stats">
+          <article class="p-stat-card">
+            <div class="p-stat-icon blue">🎓</div>
+            <div>
+              <div class="p-stat-value">${details.total_students}</div>
+              <div class="p-stat-label">Total students</div>
+            </div>
+          </article>
+          <article class="p-stat-card">
+            <div class="p-stat-icon green">💺</div>
+            <div>
+              <div class="p-stat-value">${s.capacity}</div>
+              <div class="p-stat-label">Seat capacity (${availableSeats} available)</div>
+            </div>
+          </article>
+          <article class="p-stat-card">
+            <div class="p-stat-icon warm">👩‍🏫</div>
+            <div>
+              <div class="p-stat-value" style="font-size:20px">${teacher ? esc(teacher.full_name) : 'Not assigned'}</div>
+              <div class="p-stat-label">${teacher ? esc(teacher.user_code) : 'No teacher assigned'}</div>
+            </div>
+          </article>
+        </div>
+
+        <section class="panel">
+          <h2>Update section · ${esc(details.class_name)} — ${esc(s.section_name)}</h2>
+          <form id="sd-update-form" class="form-grid">
+            <label>Seat capacity
+              <input name="capacity" type="number" min="${Math.max(1, details.total_students)}" value="${s.capacity}" required>
+            </label>
+            <label>Assigned teacher
+              <select name="teacher_id">
+                <option value="">None (Unassign teacher)</option>
+                ${teachers.map(t => `<option value="${t.id}" ${teacher && teacher.id === t.id ? 'selected' : ''}>${esc(t.full_name)}</option>`).join('')}
+              </select>
+            </label>
+            <button class="button primary" type="submit">Update section</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="p-section-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
+            <h2 style="margin:0">Students in this section (${details.total_students})</h2>
+            <button class="button secondary" type="button" id="sd-toggle-students">Show student list</button>
+          </div>
+          <div id="sd-student-list" hidden>
+            ${details.students.length
+              ? table(
+                  ['Student User ID', 'Student Name', 'Date of birth', 'Parent Name', 'Parent User ID', 'Parent Phone', 'Enrolled'],
+                  details.students.map(st => [
+                    esc(st.student_user_code || '—'),
+                    esc(st.full_name),
+                    dateLabel(st.date_of_birth),
+                    esc(st.parent_name),
+                    esc(st.parent_user_code),
+                    esc(st.parent_phone || '—'),
+                    dateLabel(st.enrollment_date),
+                  ])
+                )
+              : '<p class="muted">No active students enrolled in this section yet.</p>'}
+          </div>
+        </section>
+      `;
+
+      const toggleBtn = content.querySelector('#sd-toggle-students');
+      const studentBox = content.querySelector('#sd-student-list');
+      toggleBtn.addEventListener('click', () => {
+        studentBox.hidden = !studentBox.hidden;
+        toggleBtn.textContent = studentBox.hidden ? 'Show student list' : 'Hide student list';
+      });
+
+      content.querySelector('#sd-update-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const raw = Object.fromEntries(new FormData(ev.currentTarget));
+        try {
+          await request(`/sections/${s.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              academic_year_id: s.academic_year_id,
+              class_id: s.class_id,
+              section_name: s.section_name,
+              capacity: Number(raw.capacity),
+              teacher_id: raw.teacher_id ? Number(raw.teacher_id) : null,
+            }),
+          });
+          showToast('Section updated.');
+          await loadSectionDetails(s.id);
+        } catch (error) {
+          showToast(error.message, true);
+        }
+      });
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  };
+
+  classSelect.addEventListener('change', fillSections);
+  sectionSelect.addEventListener('change', () => loadSectionDetails(Number(sectionSelect.value)));
 }
 
 async function showEnrollments() {

@@ -3,7 +3,7 @@ from sqlalchemy import func, or_, select
 
 from backend.app.dependencies import AdminUser, Db
 from backend.app.model import Authority, Parent, Student, Teacher, User
-from backend.app.schemas.api import AccountCreate, AccountCreated, AccountUpdate, UserRead
+from backend.app.schemas.api import AccountCreate, AccountCreated, AccountUpdate, AdminAccountCreate, UserRead
 from backend.app.security import hash_password
 from backend.app.service.accounts import create_account
 
@@ -19,6 +19,12 @@ def create_parent(data: AccountCreate, user: AdminUser, db: Db):
 @router.post("/teachers", response_model=AccountCreated, status_code=status.HTTP_201_CREATED)
 def create_teacher(data: AccountCreate, user: AdminUser, db: Db):
     account, profile, password = create_account(db, "teacher", data)
+    return {"user": account, "profile": profile, "temporary_password": password}
+
+
+@router.post("/admins", response_model=AccountCreated, status_code=status.HTTP_201_CREATED)
+def create_admin(data: AdminAccountCreate, user: AdminUser, db: Db):
+    account, profile, password = create_account(db, "admin", data)
     return {"user": account, "profile": profile, "temporary_password": password}
 
 
