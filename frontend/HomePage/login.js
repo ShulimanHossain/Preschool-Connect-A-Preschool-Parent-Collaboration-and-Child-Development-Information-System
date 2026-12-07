@@ -5,6 +5,8 @@ initBlueWhiteBg(document.body);
 
 const loginForm = document.querySelector('#login-form');
 const passwordForm = document.querySelector('#password-form');
+const demoBox = document.querySelector('#demo-login-box');
+const demoButtons = document.querySelector('#demo-buttons');
 const error = document.querySelector('#auth-error');
 let pending = null;
 const selectedPortal = new URLSearchParams(window.location.search).get('portal');
@@ -16,6 +18,36 @@ if (roles[selectedPortal]) {
   label.textContent = `${roles[selectedPortal]} portal`;
   document.querySelector('#auth-heading').textContent = `Sign in to the ${roles[selectedPortal]} portal`;
 }
+
+function renderDemoButtons() {
+  if (!demoBox || !demoButtons) return;
+  const targetRoles = roles[selectedPortal] ? [selectedPortal] : ['parent', 'teacher', 'admin'];
+  demoButtons.classList.toggle('multi', targetRoles.length > 1);
+  demoButtons.innerHTML = targetRoles.map(role => {
+    const label = targetRoles.length === 1 ? `Demo ${roles[role]} Login →` : `Demo ${roles[role]}`;
+    return `<button type="button" class="demo-btn" data-demo-role="${role}">${label}</button>`;
+  }).join('');
+  demoBox.hidden = false;
+
+  demoButtons.querySelectorAll('[data-demo-role]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      error.textContent = '';
+      demoButtons.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      try {
+        const result = await request('/auth/demo-login', {
+          method: 'POST',
+          body: JSON.stringify({ role: btn.dataset.demoRole }),
+        }, null);
+        await enter(result.access_token);
+      } catch (exception) {
+        error.textContent = exception.message;
+        demoButtons.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      }
+    });
+  });
+}
+
+renderDemoButtons();
 
 document.querySelectorAll('[data-show-password]').forEach(toggle => {
   toggle.addEventListener('change', () => {
@@ -44,6 +76,7 @@ loginForm.addEventListener('submit', async event => {
     if (result.must_change_password) {
       pending = { token: result.access_token, temporaryPassword: values.password };
       loginForm.hidden = true; passwordForm.hidden = false;
+      if (demoBox) demoBox.hidden = true;
       document.querySelector('#auth-heading').textContent = 'Set your password';
       document.querySelector('#auth-description').textContent = 'Choose a new password before opening your workspace.';
     } else await enter(result.access_token);

@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import or_, select
 
 from backend.app.dependencies import CurrentUser, Db, PasswordChangeUser
@@ -17,6 +19,23 @@ def login(data: Login, db: Db):
     user = db.scalar(select(User).where(or_(User.email == data.identifier, User.user_code == data.identifier)))
     if user is None or not user.is_active or not verify_password(data.password, user.password_hash):
         raise HTTPException(401, "Invalid email, user ID, or password", headers={"WWW-Authenticate": "Bearer"})
+    token, duration = create_token(user.id)
+    return Token(access_token=token, expires_in=duration, role=user.role, must_change_password=user.must_change_password)
+
+
+class DemoLogin(BaseModel):
+    role: Literal["admin", "teacher", "parent"]
+
+
+@router.post("/demo-login", response_model=Token)
+def demo_login(data: DemoLogin, db: Db):
+    user = db.scalar(
+        select(User)
+        .where(User.role == data.role, User.is_active.is_(True))
+        .order_by(User.must_change_password.asc(), User.id.asc())
+    )
+    if user is None:
+        raise HTTPException(404, f"No active {data.role} account available for demo")
     token, duration = create_token(user.id)
     return Token(access_token=token, expires_in=duration, role=user.role, must_change_password=user.must_change_password)
 

@@ -101,3 +101,64 @@
 .help-note a:hover {
   text-decoration: underline;
 }
+
+.demo-box {
+  margin-top: 20px;
+}
+
+.demo-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--p-muted, #647892);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.demo-divider::before,
+.demo-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--p-line, #dce5f0);
+}
+
+.demo-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.demo-actions.multi {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.demo-btn {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #c7daf0;
+  border-radius: 11px;
+  background: #f2f7fd;
+  color: #163a5f;
+  font: 700 13.5px/1.2 Manrope, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.demo-btn:hover:not(:disabled) {
+  background: #e3effc;
+  border-color: #1d5fa7;
+}
+
+.demo-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .demo-actions.multi {
+    grid-template-columns: 1fr;
+  }
+}
