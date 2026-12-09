@@ -9,6 +9,8 @@
 
 Preschool Connect is a full-stack web application designed to streamline preschool administration, classroom management, and parent-teacher collaboration. It provides dedicated portals for **Administrators**, **Teachers**, and **Parents**, alongside public enrollment pages, backed by a **FastAPI** REST API and **PostgreSQL**.
 
+🌐 **Live Website:** [https://preschool-connect-a-preschool-parent.onrender.com/](https://preschool-connect-a-preschool-parent.onrender.com/)
+
 ---
 
 ## Table of Contents
